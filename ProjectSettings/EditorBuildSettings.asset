@@ -6,8 +6,35 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/Scenes/SampleScene.unity
-    guid: 8c9cfa26abfee488c85f1582747f6a02
+    path: Assets/Scenes/MenuPrincipal.unity
+    guid: 7ee7e54695f64fdf909631b586f4e5ac
+  - enabled: 1
+    path: Assets/Scenes/MundoExterior.unity
+    guid: 679d8ae6c4be338469c8680304bae3d6
+  - enabled: 1
+    path: Assets/Scenes/EdificioTics.unity
+    guid: 20bb5f888e414ef46af47e423943ca2e
+  - enabled: 1
+    path: Assets/Scenes/EdificioQuimica.unity
+    guid: 1e793392de952b64b9263480cb761a36
+  - enabled: 1
+    path: Assets/Scenes/EdificioConta.unity
+    guid: 0c4dc617fae60404b8183ab400209760
+  - enabled: 1
+    path: Assets/Scenes/EdificioNegocios.unity
+    guid: f40a92d1cb334fc41b2874f6380a65fa
+  - enabled: 1
+    path: Assets/Scenes/EdificioRectoria.unity
+    guid: 6dabca375198467e85a57f6564ae3c9a
+  - enabled: 1
+    path: Assets/Scenes/AulaRemedial.unity
+    guid: 90eb67947800465c9bbda9ffc604d957
+  - enabled: 1
+    path: Assets/Scenes/Victoria.unity
+    guid: cf18bb5c480c4e11a2de7d68986c3f5f
+  - enabled: 1
+    path: Assets/Scenes/GameOver.unity
+    guid: a9e670f0167f406d833d2b59a0c1e779
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}
   m_UseUCBPForAssetBundles: 0
