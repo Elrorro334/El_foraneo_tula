@@ -2,16 +2,17 @@ using UnityEngine;
 
 /// <summary>
 /// University police enemy: patrols a route, chases on sight, scolds and strikes for 0.5 life, and can be stunned by the stick.
+/// Deliberately a bit clumsy: reacts late, gives up quickly, and only one officer chases the player at a time.
 /// </summary>
 [RequireComponent(typeof(Rigidbody2D))]
 public class PoliceAI : MonoBehaviour
 {
     [Header("Patrullaje y Persecucion")]
-    [SerializeField] private float patrolSpeed = 2.0f;
-    [SerializeField] private float chaseSpeed = 3.7f;
-    [SerializeField] private float visionRange = 5.5f;
-    [SerializeField] private float loseSightRange = 7.5f;
-    [SerializeField] private float catchDistance = 0.85f;
+    [SerializeField] private float patrolSpeed = 1.3f;
+    [SerializeField] private float chaseSpeed = 2.4f;
+    [SerializeField] private float visionRange = 3f;
+    [SerializeField] private float loseSightRange = 4.5f;
+    [SerializeField] private float catchDistance = 0.7f;
     [SerializeField] private Vector2[] patrolOffsets = new Vector2[]
     {
         new Vector2(0f, 0f),
@@ -20,10 +21,22 @@ public class PoliceAI : MonoBehaviour
         new Vector2(0f, 3f)
     };
 
+    [Header("Torpeza (mas alto = mas menso)")]
+    [Tooltip("Segundos que se queda parado al ver al jugador antes de empezar a correr.")]
+    [SerializeField] private float reactionTime = 0.7f;
+    [Tooltip("Segundos maximos de persecucion antes de rendirse.")]
+    [SerializeField] private float maxChaseTime = 3.5f;
+    [Tooltip("Segundos que se queda confundido tras rendirse.")]
+    [SerializeField] private float confusedTime = 1.5f;
+    [Tooltip("Segundos en los que ignora al jugador despues de rendirse o de regañarlo.")]
+    [SerializeField] private float ignoreAfterGiveUp = 4f;
+    [Tooltip("Si esta activo, solo un policia persigue al jugador a la vez (no se amontonan).")]
+    [SerializeField] private bool onlyOneChaser = true;
+
     [Header("Ataque con Macana")]
     [SerializeField] private float damage = 0.5f;
     [SerializeField] private float knockbackForce = 7.5f;
-    [SerializeField] private float attackCooldown = 1.8f;
+    [SerializeField] private float attackCooldown = 4.5f;
     [SerializeField] private string[] scoldPhrases = new string[]
     {
         "¡Ey! ¿Qué andas haciendo recogiendo basura a estas horas? ¡A tu salón!",
@@ -31,16 +44,33 @@ public class PoliceAI : MonoBehaviour
         "¡Alto ahí! ¿No deberías estar en clases en vez de andar en el pasillo?"
     };
 
+    private enum State { Patrol, Noticing, Chase, Confused }
+
+    // The officer currently allowed to chase (when onlyOneChaser is on).
+    private static PoliceAI activeChaser;
+
     private Rigidbody2D rb;
     private SpriteRenderer spriteRenderer;
     private Vector2 originPos;
     private int patrolIndex;
     private float stunTimer;
     private float cooldownTimer;
-    private bool isChasing;
+    private float stateTimer;
+    private float ignoreTimer;
     private bool isScolding;
+    private State state = State.Patrol;
     private PlayerMovement cachedPlayer;
     private Color baseColor = Color.white;
+
+    private static readonly Color NoticeTint = new Color(1f, 0.75f, 0.55f);
+    private static readonly Color ConfusedTint = new Color(0.75f, 0.85f, 1f);
+    private static readonly Color StunTint = new Color(1f, 0.9f, 0.3f);
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics()
+    {
+        activeChaser = null;
+    }
 
     private void Awake()
     {
@@ -57,26 +87,33 @@ public class PoliceAI : MonoBehaviour
         originPos = transform.position;
     }
 
+    private void OnDisable()
+    {
+        ReleaseChase();
+    }
+
     private void Update()
     {
         if (stunTimer > 0f)
         {
             stunTimer -= Time.deltaTime;
-            if (stunTimer <= 0f && spriteRenderer != null)
-            {
-                spriteRenderer.color = baseColor;
-            }
+            if (stunTimer <= 0f) RefreshTint();
         }
 
-        if (cooldownTimer > 0f)
-        {
-            cooldownTimer -= Time.deltaTime;
-        }
+        if (cooldownTimer > 0f) cooldownTimer -= Time.deltaTime;
+        if (ignoreTimer > 0f) ignoreTimer -= Time.deltaTime;
     }
 
     private void FixedUpdate()
     {
         if (GameManager.Instance.IsInputBlocked || isScolding || stunTimer > 0f)
+        {
+            rb.linearVelocity = Vector2.zero;
+            return;
+        }
+
+        // After a hit/scolding, wait briefly before patrolling again
+        if (cooldownTimer > attackCooldown - 1.2f)
         {
             rb.linearVelocity = Vector2.zero;
             return;
@@ -94,41 +131,111 @@ public class PoliceAI : MonoBehaviour
         }
 
         float distToPlayer = Vector2.Distance(transform.position, cachedPlayer.transform.position);
+        stateTimer += Time.fixedDeltaTime;
 
-        if (!isChasing && distToPlayer <= visionRange && cooldownTimer <= 0f)
+        switch (state)
         {
-            isChasing = true;
-        }
-        else if (isChasing && distToPlayer > loseSightRange)
-        {
-            isChasing = false;
-        }
+            case State.Patrol:
+                if (CanNotice(distToPlayer))
+                {
+                    activeChaser = this;
+                    SetState(State.Noticing);
+                    rb.linearVelocity = Vector2.zero;
+                    FacePlayer();
+                    return;
+                }
+                Patrol();
+                break;
 
-        if (isChasing)
-        {
-            if (distToPlayer <= catchDistance && cooldownTimer <= 0f && !cachedPlayer.IsInvulnerable)
-            {
-                TriggerScoldAndHit();
-                return;
-            }
+            case State.Noticing:
+                rb.linearVelocity = Vector2.zero;
+                if (distToPlayer > loseSightRange)
+                {
+                    GiveUp(confused: false);
+                }
+                else if (stateTimer >= reactionTime)
+                {
+                    SetState(State.Chase);
+                }
+                break;
 
-            MoveTowards(cachedPlayer.transform.position, chaseSpeed);
+            case State.Chase:
+                if (distToPlayer > loseSightRange || stateTimer >= maxChaseTime)
+                {
+                    GiveUp(confused: true);
+                    return;
+                }
+
+                if (distToPlayer <= catchDistance && cooldownTimer <= 0f && !cachedPlayer.IsInvulnerable)
+                {
+                    TriggerScoldAndHit();
+                    return;
+                }
+
+                MoveTowards(cachedPlayer.transform.position, chaseSpeed);
+                break;
+
+            case State.Confused:
+                rb.linearVelocity = Vector2.zero;
+                if (stateTimer >= confusedTime)
+                {
+                    SetState(State.Patrol);
+                }
+                break;
         }
-        else
-        {
-            Patrol();
-        }
+    }
+
+    private bool CanNotice(float distToPlayer)
+    {
+        if (distToPlayer > visionRange || cooldownTimer > 0f || ignoreTimer > 0f) return false;
+        if (onlyOneChaser && activeChaser != null && activeChaser != this && activeChaser.isActiveAndEnabled) return false;
+        return true;
+    }
+
+    private void SetState(State next)
+    {
+        state = next;
+        stateTimer = 0f;
+        RefreshTint();
+    }
+
+    private void GiveUp(bool confused)
+    {
+        ReleaseChase();
+        ignoreTimer = ignoreAfterGiveUp;
+        SetState(confused ? State.Confused : State.Patrol);
+    }
+
+    private void ReleaseChase()
+    {
+        if (activeChaser == this) activeChaser = null;
+    }
+
+    private void RefreshTint()
+    {
+        if (spriteRenderer == null) return;
+        if (stunTimer > 0f) spriteRenderer.color = StunTint;
+        else if (state == State.Noticing) spriteRenderer.color = NoticeTint;
+        else if (state == State.Confused) spriteRenderer.color = ConfusedTint;
+        else spriteRenderer.color = baseColor;
+    }
+
+    private void FacePlayer()
+    {
+        if (spriteRenderer == null || cachedPlayer == null) return;
+        float dx = cachedPlayer.transform.position.x - transform.position.x;
+        if (Mathf.Abs(dx) > 0.05f) spriteRenderer.flipX = dx < 0f;
     }
 
     public void Stun(float duration)
     {
         stunTimer = Mathf.Max(stunTimer, duration);
-        isChasing = false;
         rb.linearVelocity = Vector2.zero;
-        if (spriteRenderer != null)
-        {
-            spriteRenderer.color = new Color(1f, 0.9f, 0.3f);
-        }
+        ReleaseChase();
+        ignoreTimer = Mathf.Max(ignoreTimer, duration + 1f);
+        state = State.Patrol;
+        stateTimer = 0f;
+        RefreshTint();
     }
 
     private void Patrol()
@@ -183,7 +290,9 @@ public class PoliceAI : MonoBehaviour
             {
                 isScolding = false;
                 cooldownTimer = attackCooldown;
-                isChasing = false;
+                ignoreTimer = Mathf.Max(ignoreTimer, attackCooldown);
+                ReleaseChase();
+                SetState(State.Patrol);
 
                 if (cachedPlayer != null)
                 {

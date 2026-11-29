@@ -29,6 +29,8 @@ public class GameManager : MonoBehaviour
     }
 
     private static GameManager instance;
+    private static bool isQuitting;
+
     public static GameManager Instance
     {
         get
@@ -37,6 +39,11 @@ public class GameManager : MonoBehaviour
             return instance;
         }
     }
+
+    /// <summary>
+    /// True if a GameManager exists. Never creates one; safe to use from OnDestroy/OnDisable.
+    /// </summary>
+    public static bool HasInstance => instance != null;
 
     [Header("Estado del Jugador")]
     [SerializeField] private int utCoins = 0;
@@ -64,6 +71,14 @@ public class GameManager : MonoBehaviour
     public event Action OnStatsChanged;
     public event Action<string> OnStatusMessage;
 
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics()
+    {
+        // Needed when Domain Reload is disabled in Enter Play Mode settings.
+        instance = null;
+        isQuitting = false;
+    }
+
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     private static void Bootstrap()
     {
@@ -72,7 +87,7 @@ public class GameManager : MonoBehaviour
 
     private static void EnsureInstance()
     {
-        if (instance != null) return;
+        if (instance != null || isQuitting) return;
 
         instance = FindFirstObjectByType<GameManager>();
         if (instance != null) return;
@@ -94,11 +109,17 @@ public class GameManager : MonoBehaviour
         SceneManager.sceneLoaded += HandleSceneLoaded;
     }
 
+    private void OnApplicationQuit()
+    {
+        isQuitting = true;
+    }
+
     private void OnDestroy()
     {
         if (instance == this)
         {
             SceneManager.sceneLoaded -= HandleSceneLoaded;
+            instance = null;
         }
     }
 

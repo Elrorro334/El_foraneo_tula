@@ -29,7 +29,7 @@ public class ScenePortal : MonoBehaviour, IInteractable
 
     private void OnDestroy()
     {
-        if (GameManager.Instance != null)
+        if (GameManager.HasInstance)
         {
             GameManager.Instance.OnStatsChanged -= RefreshBlocker;
         }

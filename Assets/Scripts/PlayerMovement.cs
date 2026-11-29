@@ -13,12 +13,14 @@ public class PlayerMovement : MonoBehaviour
     private SpriteRenderer spriteRenderer;
     private Vector2 input;
     private Vector2 facingDirection = Vector2.down;
-    private bool isFacingRight = true;
     private bool isKnockedBack;
     private bool isInvulnerable;
+    private float facingLockTimer;
 
     public Vector2 FacingDirection => facingDirection;
     public bool IsInvulnerable => isInvulnerable;
+    /// <summary>True while the player is walking under their own control (used by PlayerWalkAnimator).</summary>
+    public bool IsMoving => !isKnockedBack && input.sqrMagnitude > 0.01f;
 
     private void Awake()
     {
@@ -39,7 +41,6 @@ public class PlayerMovement : MonoBehaviour
         }
 
         ProcessInput();
-        Flip();
     }
 
     private void FixedUpdate()
@@ -72,21 +73,24 @@ public class PlayerMovement : MonoBehaviour
         float yInput = Input.GetAxisRaw("Vertical");
         input = new Vector2(xInput, yInput).normalized;
 
+        if (facingLockTimer > 0f)
+        {
+            facingLockTimer -= Time.deltaTime;
+            return;
+        }
+
         if (input.sqrMagnitude > 0.01f)
         {
             facingDirection = input;
         }
     }
 
-    private void Flip()
+    /// <summary>Turns the player toward a direction (e.g. a stick swing) and keeps it for a moment.</summary>
+    public void FaceTowards(Vector2 direction, float holdSeconds)
     {
-        if ((isFacingRight && input.x < 0f) || (!isFacingRight && input.x > 0f))
-        {
-            Vector3 scale = transform.localScale;
-            scale.x *= -1f;
-            transform.localScale = scale;
-            isFacingRight = !isFacingRight;
-        }
+        if (direction.sqrMagnitude < 0.0001f) return;
+        facingDirection = direction.normalized;
+        facingLockTimer = Mathf.Max(0f, holdSeconds);
     }
 
     private IEnumerator KnockbackRoutine(Vector2 knockbackVelocity, float duration)

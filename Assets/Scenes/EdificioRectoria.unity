@@ -4418,97 +4418,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SpawnPoint
   spawnId: Entrada
---- !u!1 &920200
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 920201}
-  - component: {fileID: 920202}
-  - component: {fileID: 920203}
-  m_Layer: 0
-  m_Name: Portal_SalidaExterior
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &920201
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 920200}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.5, y: -6.3, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!61 &920202
-BoxCollider2D:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 920200}
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Density: 1
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_ForceSendLayers:
-    serializedVersion: 2
-    m_Bits: 4294967295
-  m_ForceReceiveLayers:
-    serializedVersion: 2
-    m_Bits: 4294967295
-  m_ContactCaptureLayers:
-    serializedVersion: 2
-    m_Bits: 4294967295
-  m_CallbackLayers:
-    serializedVersion: 2
-    m_Bits: 4294967295
-  m_IsTrigger: 1
-  m_UsedByEffector: 0
-  m_CompositeOperation: 0
-  m_CompositeOrder: 0
-  m_Offset: {x: 0, y: 0}
-  m_Size: {x: 1.4, y: 1.0}
-  m_EdgeRadius: 0
---- !u!114 &920203
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 920200}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 5f7a9f4e173e4e4aaa357f936fdfa8c8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::ScenePortal
-  targetSceneName: MundoExterior
-  targetSpawnId: 
-  requireInteractKey: 0
-  promptLabel: Salir al Campus
-  saveExteriorReturnPosition: 0
-  exteriorReturnOffset: {x: 0, y: -1.2}
-  requiredCoins: 0
-  solidBlockerCollider: {fileID: 0}
-  lockedMessage: Necesitas 2,000 UTcoins para entrar a Rectoria.
 --- !u!1 &950100
 GameObject:
   m_ObjectHideFlags: 0
@@ -4521,6 +4430,7 @@ GameObject:
   - component: {fileID: 950102}
   - component: {fileID: 950103}
   - component: {fileID: 950104}
+  - component: {fileID: 970004}
   m_Layer: 0
   m_Name: NPC_Rectora
   m_TagString: Untagged
@@ -4538,7 +4448,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: -0.5, y: 1.9, z: 0}
-  m_LocalScale: {x: 1.05, y: 1.05, z: 1}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
@@ -4650,6 +4560,28 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0729e0c7e22541398fbe97f1fe980f61, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RectoraNPC
+--- !u!114 &970004
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 950100}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8d84afccc24a4199a294b811f83029a3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::NPCSpriteAnimator
+  walkFrames: []
+  idleFrames:
+  - {fileID: 21300000, guid: 34ef71c65a5046f68016460eee77f226, type: 3}
+  - {fileID: 21300000, guid: 51acc14d9fb84380998145c6068866a9, type: 3}
+  blinkFrame: {fileID: 21300000, guid: 0b5a80dda5e44ba2a72fd7614d72f16b, type: 3}
+  walkFramesPerSecond: 8
+  idleFramesPerSecond: 1.5
+  moveThreshold: 0.1
+  blinkInterval: {x: 2.5, y: 5}
+  blinkDuration: 0.12
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

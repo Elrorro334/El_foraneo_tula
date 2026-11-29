@@ -81,7 +81,7 @@ public class GameHUD : MonoBehaviour
     {
         if (instance == this)
         {
-            if (GameManager.Instance != null)
+            if (GameManager.HasInstance)
             {
                 GameManager.Instance.OnStatsChanged -= RefreshStats;
                 GameManager.Instance.OnStatusMessage -= ShowToast;

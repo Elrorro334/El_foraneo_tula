@@ -15,7 +15,7 @@ public class SceneMenuController : MonoBehaviour
     }
 
     [SerializeField] private MenuScreenType screenType = MenuScreenType.MainMenu;
-    [SerializeField] private Text summaryText;
+    [SerializeField] private PixelText summaryText;
 
     private void Awake()
     {
@@ -44,8 +44,9 @@ public class SceneMenuController : MonoBehaviour
         {
             GameManager gm = GameManager.Instance;
             summaryText.text =
-                $"¡Reinscripcion completada antes de las 6:00 PM!\n\n" +
-                $"UTcoins reunidas: {gm.UtCoins} / {GameManager.TargetCoins}\n" +
+                $"¡Reinscripción completada antes de las 6:00 PM!\n\n" +
+                $"UTcoins reunidas: {gm.UtCoins.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)} / " +
+                $"{GameManager.TargetCoins.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)}\n" +
                 $"Salud restante: {gm.CurrentHealth:0.0} / {GameManager.MaxHealth:0.0} termos";
         }
     }
