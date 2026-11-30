@@ -1,18 +1,22 @@
+using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
 /// University police enemy: roams the campus (or a fixed route without a CampusRoamer), chases on sight, scolds and strikes for 0.5 life, and can be stunned by the stick.
-/// Deliberately a bit clumsy: reacts late, gives up quickly, and only one officer chases the player at a time.
+/// Can't see through buildings and goes around obstacles while chasing. Still beatable: slower than the player,
+/// reacts a bit late, gives up after a while, and only one officer chases at a time.
 /// </summary>
 [RequireComponent(typeof(Rigidbody2D))]
 public class PoliceAI : MonoBehaviour
 {
     [Header("Patrullaje y Persecucion")]
-    [SerializeField] private float patrolSpeed = 1.3f;
-    [SerializeField] private float chaseSpeed = 2.4f;
-    [SerializeField] private float visionRange = 3f;
-    [SerializeField] private float loseSightRange = 4.5f;
-    [SerializeField] private float catchDistance = 0.7f;
+    [SerializeField] private float patrolSpeed = 1.6f;
+    [SerializeField] private float chaseSpeed = 3.2f;
+    [SerializeField] private float visionRange = 3.8f;
+    [SerializeField] private float loseSightRange = 5.5f;
+    [Tooltip("El collider del jugador esta en sus pies: desde abajo el policia no puede acercarse a menos de 0.82.")]
+    [SerializeField] private float catchDistance = 0.95f;
     [Tooltip("Ruta fija; solo se usa si no tiene CampusRoamer.")]
     [SerializeField] private Vector2[] patrolOffsets = new Vector2[]
     {
@@ -24,26 +28,30 @@ public class PoliceAI : MonoBehaviour
 
     [Header("Torpeza (mas alto = mas menso)")]
     [Tooltip("Segundos que se queda parado al ver al jugador antes de empezar a correr.")]
-    [SerializeField] private float reactionTime = 0.7f;
+    [SerializeField] private float reactionTime = 0.5f;
     [Tooltip("Segundos maximos de persecucion antes de rendirse.")]
-    [SerializeField] private float maxChaseTime = 3.5f;
+    [SerializeField] private float maxChaseTime = 4.5f;
     [Tooltip("Segundos que se queda confundido tras rendirse.")]
-    [SerializeField] private float confusedTime = 1.5f;
+    [SerializeField] private float confusedTime = 1.2f;
     [Tooltip("Segundos en los que ignora al jugador despues de rendirse o de regañarlo.")]
-    [SerializeField] private float ignoreAfterGiveUp = 4f;
+    [SerializeField] private float ignoreAfterGiveUp = 3f;
     [Tooltip("Si esta activo, solo un policia persigue al jugador a la vez (no se amontonan).")]
     [SerializeField] private bool onlyOneChaser = true;
 
     [Header("Ataque con Macana")]
     [SerializeField] private float damage = 0.5f;
     [SerializeField] private float knockbackForce = 7.5f;
-    [SerializeField] private float attackCooldown = 4.5f;
+    [SerializeField] private float attackCooldown = 4f;
     [SerializeField] private string[] scoldPhrases = new string[]
     {
         "¡Ey! ¿Qué andas haciendo recogiendo basura a estas horas? ¡A tu salón!",
         "¡Joven! Está prohibido rondar recogiendo cosas en la explanada. ¡Te voy a reportar!",
         "¡Alto ahí! ¿No deberías estar en clases en vez de andar en el pasillo?"
     };
+
+    // Wider than the officer's collider (0.65): a way that looks clear must really fit, or they catch on corners
+    private const float BodySize = 0.7f;
+    private const float ChaseRepathInterval = 0.5f;
 
     private enum State { Patrol, Noticing, Chase, Confused }
 
@@ -53,6 +61,11 @@ public class PoliceAI : MonoBehaviour
     private Rigidbody2D rb;
     private SpriteRenderer spriteRenderer;
     private CampusRoamer roamer;
+    private PoliceBaton baton;
+    private readonly List<Vector2> chasePath = new List<Vector2>();
+    private int chasePathIndex;
+    private float chaseRepathTimer;
+    private bool isStriking;
     private Vector2 originPos;
     private int patrolIndex;
     private float stunTimer;
@@ -79,6 +92,7 @@ public class PoliceAI : MonoBehaviour
         rb = GetComponent<Rigidbody2D>();
         rb.gravityScale = 0f;
         roamer = GetComponent<CampusRoamer>();
+        baton = GetComponent<PoliceBaton>();
         rb.constraints = RigidbodyConstraints2D.FreezeRotation;
 
         spriteRenderer = GetComponent<SpriteRenderer>();
@@ -93,6 +107,13 @@ public class PoliceAI : MonoBehaviour
     private void OnDisable()
     {
         ReleaseChase();
+        if (isStriking)
+        {
+            // The strike coroutine was cut short: don't leave the player frozen
+            isStriking = false;
+            isScolding = false;
+            if (GameManager.HasInstance) GameManager.Instance.SetInputBlocked(false);
+        }
     }
 
     private void Update()
@@ -103,6 +124,7 @@ public class PoliceAI : MonoBehaviour
             if (stunTimer <= 0f) RefreshTint();
         }
 
+        if (baton != null) baton.IsRaised = stunTimer <= 0f && (state == State.Noticing || state == State.Chase);
         if (cooldownTimer > 0f) cooldownTimer -= Time.deltaTime;
         if (ignoreTimer > 0f) ignoreTimer -= Time.deltaTime;
     }
@@ -175,7 +197,7 @@ public class PoliceAI : MonoBehaviour
                     return;
                 }
 
-                MoveTowards(cachedPlayer.transform.position, chaseSpeed);
+                MoveTowards(GetChaseTarget(), chaseSpeed);
                 break;
 
             case State.Confused:
@@ -192,13 +214,51 @@ public class PoliceAI : MonoBehaviour
     {
         if (distToPlayer > visionRange || cooldownTimer > 0f || ignoreTimer > 0f) return false;
         if (onlyOneChaser && activeChaser != null && activeChaser != this && activeChaser.isActiveAndEnabled) return false;
-        return true;
+        CampusNavigator navigator = roamer != null ? roamer.Navigator : null;
+        return navigator == null || navigator.HasLineOfSight(transform.position, cachedPlayer.transform.position);
+    }
+
+    /// <summary>The player if the way is clear; otherwise the next corner of the route around the obstacle.</summary>
+    private Vector2 GetChaseTarget()
+    {
+        Vector2 position = transform.position;
+        Vector2 playerPosition = cachedPlayer.transform.position;
+        CampusNavigator navigator = roamer != null ? roamer.Navigator : null;
+        if (navigator == null || navigator.HasClearWay(position, playerPosition, BodySize))
+        {
+            ClearChasePath();
+            return playerPosition;
+        }
+
+        chaseRepathTimer -= Time.fixedDeltaTime;
+        if (chaseRepathTimer <= 0f || chasePathIndex >= chasePath.Count)
+        {
+            chaseRepathTimer = ChaseRepathInterval;
+            chasePathIndex = 0;
+            navigator.TryFindPath(position, playerPosition, chasePath);
+            // The route starts at the nearest cell, which may be behind: skip it if possible
+            if (chasePath.Count > 1 && navigator.HasClearWay(position, chasePath[1], BodySize)) chasePathIndex = 1;
+        }
+
+        while (chasePathIndex < chasePath.Count && Vector2.Distance(position, chasePath[chasePathIndex]) <= 0.1f)
+        {
+            chasePathIndex++;
+        }
+        return chasePathIndex < chasePath.Count ? chasePath[chasePathIndex] : playerPosition;
+    }
+
+    private void ClearChasePath()
+    {
+        chasePath.Clear();
+        chasePathIndex = 0;
+        chaseRepathTimer = 0f;
     }
 
     private void SetState(State next)
     {
         state = next;
         stateTimer = 0f;
+        if (next == State.Chase) ClearChasePath();
         if (next == State.Chase && roamer != null) roamer.CancelPath(); // the chase takes the officer off the route
         RefreshTint();
     }
@@ -303,21 +363,34 @@ public class PoliceAI : MonoBehaviour
         DialogueSystem.Instance.ShowDialogue(
             "Policía Universitario",
             new[] { phrase },
-            () =>
-            {
-                isScolding = false;
-                cooldownTimer = attackCooldown;
-                ignoreTimer = Mathf.Max(ignoreTimer, attackCooldown);
-                ReleaseChase();
-                SetState(State.Patrol);
+            () => StartCoroutine(StrikeRoutine()));
+    }
 
-                if (cachedPlayer != null)
-                {
-                    Vector2 pushDir = ((Vector2)cachedPlayer.transform.position - (Vector2)transform.position).normalized;
-                    if (pushDir.sqrMagnitude < 0.01f) pushDir = Vector2.down;
-                    cachedPlayer.ApplyHit(damage, pushDir * knockbackForce, 0.22f);
-                }
-            });
+    /// <summary>After the scolding: swings the baton, and the hit lands at the moment of impact.</summary>
+    private IEnumerator StrikeRoutine()
+    {
+        if (baton != null && cachedPlayer != null)
+        {
+            isStriking = true;
+            GameManager.Instance.SetInputBlocked(true); // closing the dialogue unblocked it
+            FacePlayer();
+            yield return baton.Strike(cachedPlayer.transform.position);
+            isStriking = false;
+            GameManager.Instance.SetInputBlocked(false);
+        }
+
+        isScolding = false;
+        cooldownTimer = attackCooldown;
+        ignoreTimer = Mathf.Max(ignoreTimer, attackCooldown);
+        ReleaseChase();
+        SetState(State.Patrol);
+
+        if (cachedPlayer != null)
+        {
+            Vector2 pushDir = ((Vector2)cachedPlayer.transform.position - (Vector2)transform.position).normalized;
+            if (pushDir.sqrMagnitude < 0.01f) pushDir = Vector2.down;
+            cachedPlayer.ApplyHit(damage, pushDir * knockbackForce, 0.22f);
+        }
     }
 
     private void OnDrawGizmosSelected()

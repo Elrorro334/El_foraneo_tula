@@ -159,6 +159,14 @@ public class GameManager : MonoBehaviour
         OnStatsChanged?.Invoke();
     }
 
+    public bool TrySpendCoins(int amount)
+    {
+        if (amount <= 0 || utCoins < amount) return false;
+        utCoins -= amount;
+        OnStatsChanged?.Invoke();
+        return true;
+    }
+
     public bool HasEnoughCoinsForRectoria() => utCoins >= TargetCoins;
 
     public void AddItem(CollectibleType type, int amount = 1)

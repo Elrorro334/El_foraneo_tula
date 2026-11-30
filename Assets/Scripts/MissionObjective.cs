@@ -12,6 +12,7 @@ public class MissionObjective : MonoBehaviour, IInteractable
 
     private BuildingMissionManager manager;
     private SpriteRenderer spriteRenderer;
+    private MissionObjectiveVisual visual;
     private bool completed;
 
     public bool IsDeliveryStation => isDeliveryStation;
@@ -19,6 +20,7 @@ public class MissionObjective : MonoBehaviour, IInteractable
     private void Awake()
     {
         spriteRenderer = GetComponent<SpriteRenderer>();
+        visual = GetComponent<MissionObjectiveVisual>();
     }
 
     public void BindManager(BuildingMissionManager missionManager)
@@ -70,16 +72,23 @@ public class MissionObjective : MonoBehaviour, IInteractable
         }
     }
 
+    /// <summary>For the delivery station: everything has been collected.</summary>
+    public void ShowReadyForDelivery()
+    {
+        if (visual != null) visual.ShowReadyForDelivery();
+    }
+
     public void MarkCompletedVisualOnly()
     {
         completed = true;
+        if (visual != null) visual.ShowCompleted();
         if (hideWhenDone)
         {
             gameObject.SetActive(false);
             return;
         }
 
-        if (spriteRenderer != null)
+        if (visual == null && spriteRenderer != null)
         {
             spriteRenderer.color = new Color(0.5f, 1f, 0.55f, 0.65f);
         }

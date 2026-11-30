@@ -52,8 +52,8 @@ public class SceneMenuController : MonoBehaviour
             summaryText.text =
                 $"¡Reinscripción completada antes de las 6:00 PM!\n" +
                 $"Pagaste a las {gm.Clock.TimeText}.\n\n" +
-                $"UTcoins reunidas: {gm.UtCoins.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)} / " +
-                $"{GameManager.TargetCoins.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)}\n" +
+                $"Colegiatura pagada: {GameManager.TargetCoins.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)} UTcoins\n" +
+                $"Te sobraron: {gm.UtCoins.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)} UTcoins\n" +
                 $"Salud restante: {gm.CurrentHealth:0.0} / {GameManager.MaxHealth:0.0} termos";
         }
     }

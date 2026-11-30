@@ -46,7 +46,7 @@ public class PlayerWalkAnimator : MonoBehaviour
             frameTimer = 0f;
         }
 
-        bool walking = movement != null && movement.IsMoving && !GameManager.Instance.IsInputBlocked;
+        bool walking = movement != null && movement.IsMoving;
         if (walking)
         {
             frameTimer += Time.deltaTime * Mathf.Max(0.01f, framesPerSecond);

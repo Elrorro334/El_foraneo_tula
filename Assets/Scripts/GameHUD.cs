@@ -380,6 +380,12 @@ public class GameHUD : MonoBehaviour
         }
     }
 
+    /// <summary>Hides the HUD during a cutscene. Loading a scene restores it.</summary>
+    public void SetVisible(bool visible)
+    {
+        if (hudCanvas != null) hudCanvas.enabled = visible;
+    }
+
     public void ShowToast(string message)
     {
         if (toastBox == null || toastText == null) return;

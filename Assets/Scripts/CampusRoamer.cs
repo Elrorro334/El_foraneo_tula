@@ -39,6 +39,8 @@ public class CampusRoamer : MonoBehaviour
     private float stuckTimer;
     private float closestDistance;
 
+    public CampusNavigator Navigator => navigator;
+
     /// <summary>False if the scene has no usable CampusNavigator; the NPC should use its fixed route.</summary>
     public bool IsAvailable => navigator != null && navigator.Destinations.Count > 0;
 

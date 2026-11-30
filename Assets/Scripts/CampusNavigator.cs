@@ -103,6 +103,31 @@ public class CampusNavigator : MonoBehaviour
         return true;
     }
 
+    /// <summary>True if no building or wall is in between. Trees, benches and other objects don't block the view.</summary>
+    public bool HasLineOfSight(Vector2 from, Vector2 to)
+    {
+        EnsureBuilt();
+        int count = Physics2D.Linecast(from, to, solidFilter, castBuffer);
+        for (int i = 0; i < count; i++)
+        {
+            if (castBuffer[i].collider is TilemapCollider2D) return false;
+        }
+        return true;
+    }
+
+    /// <summary>True if something <paramref name="bodySize"/> wide can go straight from one point to the other.</summary>
+    public bool HasClearWay(Vector2 from, Vector2 to, float bodySize)
+    {
+        EnsureBuilt();
+        Vector2 delta = to - from;
+        int count = Physics2D.BoxCast(from, Vector2.one * bodySize, 0f, delta.normalized, solidFilter, castBuffer, delta.magnitude);
+        for (int i = 0; i < count; i++)
+        {
+            if (IsStaticSolid(castBuffer[i].collider)) return false;
+        }
+        return true;
+    }
+
     private void EnsureBuilt()
     {
         if (isBuilt) return;
@@ -272,7 +297,9 @@ public class CampusNavigator : MonoBehaviour
                 nearestDistance = distance;
                 nearest = i;
             }
-            if (needsClearWay && distance < 9f && distance < nearestClearDistance && HasClearWay(point, cellPoint))
+            if (needsClearWay && distance < 9f && distance < nearestClearDistance
+                // Narrower than the NPC, so touching a wall at the start doesn't count as blocked.
+                && HasClearWay(point, cellPoint, clearance * 0.5f))
             {
                 nearestClearDistance = distance;
                 nearestClear = i;
@@ -280,19 +307,6 @@ public class CampusNavigator : MonoBehaviour
         }
 
         return nearestClear >= 0 ? nearestClear : nearest;
-    }
-
-    private bool HasClearWay(Vector2 from, Vector2 to)
-    {
-        Vector2 delta = to - from;
-        // Smaller than the NPC, so touching a wall at the start doesn't count as blocked.
-        Vector2 size = Vector2.one * (clearance * 0.5f);
-        int count = Physics2D.BoxCast(from, size, 0f, delta.normalized, solidFilter, castBuffer, delta.magnitude);
-        for (int i = 0; i < count; i++)
-        {
-            if (IsStaticSolid(castBuffer[i].collider)) return false;
-        }
-        return true;
     }
 
     private Vector2 CellToWorld(int cell)

@@ -16,11 +16,13 @@ public class PlayerMovement : MonoBehaviour
     private bool isKnockedBack;
     private bool isInvulnerable;
     private float facingLockTimer;
+    private bool isScripted;
+    private bool isScriptedWalking;
 
     public Vector2 FacingDirection => facingDirection;
     public bool IsInvulnerable => isInvulnerable;
-    /// <summary>True while the player is walking under their own control (used by PlayerWalkAnimator).</summary>
-    public bool IsMoving => !isKnockedBack && input.sqrMagnitude > 0.01f;
+    /// <summary>True while the player is walking, by input or in a cutscene (used by PlayerWalkAnimator).</summary>
+    public bool IsMoving => isScriptedWalking || (!isKnockedBack && input.sqrMagnitude > 0.01f);
 
     private void Awake()
     {
@@ -45,7 +47,7 @@ public class PlayerMovement : MonoBehaviour
 
     private void FixedUpdate()
     {
-        if (isKnockedBack) return;
+        if (isKnockedBack || isScripted) return;
 
         if (GameManager.Instance.IsInputBlocked)
         {
@@ -91,6 +93,36 @@ public class PlayerMovement : MonoBehaviour
         if (direction.sqrMagnitude < 0.0001f) return;
         facingDirection = direction.normalized;
         facingLockTimer = Mathf.Max(0f, holdSeconds);
+    }
+
+    /// <summary>Hands control to a cutscene: no physics or input until the scene changes.</summary>
+    public void BeginScripted()
+    {
+        isScripted = true;
+        rb.linearVelocity = Vector2.zero;
+        rb.simulated = false;
+    }
+
+    /// <summary>Walks in a straight line. Only during a cutscene (see <see cref="BeginScripted"/>).</summary>
+    public IEnumerator WalkTo(Vector2 target, float walkSpeed)
+    {
+        Vector2 path = target - (Vector2)transform.position;
+        if (path.sqrMagnitude < 0.0001f) yield break;
+
+        facingDirection = path.normalized;
+        isScriptedWalking = true;
+        while ((Vector2)transform.position != target)
+        {
+            Vector2 next = Vector2.MoveTowards(transform.position, target, walkSpeed * Time.deltaTime);
+            transform.position = new Vector3(next.x, next.y, transform.position.z);
+            yield return null;
+        }
+        isScriptedWalking = false;
+    }
+
+    public void FaceScripted(Vector2 direction)
+    {
+        facingDirection = direction;
     }
 
     private IEnumerator KnockbackRoutine(Vector2 knockbackVelocity, float duration)

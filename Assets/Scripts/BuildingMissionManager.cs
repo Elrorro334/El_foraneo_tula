@@ -86,6 +86,10 @@ public class BuildingMissionManager : MonoBehaviour
 
         if (requiresDeliveryStation)
         {
+            foreach (MissionObjective station in objectives)
+            {
+                if (station.IsDeliveryStation) station.ShowReadyForDelivery();
+            }
             GameManager.Instance.ShowStatusMessage($"¡{totalObjectives}/{totalObjectives} {objectiveNoun} listos! Acomodalos en el estante.");
         }
         else
