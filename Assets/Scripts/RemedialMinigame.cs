@@ -334,8 +334,7 @@ public class RemedialMinigame : MonoBehaviour
         yield return new WaitForSeconds(2.2f);
 
         remedialCanvas.gameObject.SetActive(false);
-        GameManager.Instance.SetInputBlocked(false);
-        UnityEngine.SceneManagement.SceneManager.LoadScene(GameManager.GameOverSceneName);
+        GameManager.Instance.EndGame(GameOverReason.ExamFailed, reason);
     }
 
     // ------------------------------------------------------------------ helpers

@@ -7,6 +7,7 @@ using UnityEngine.UI;
 /// Bakes the text (plus a 1px drop shadow) into a point-filtered texture and draws it at an
 /// integer scale inside the RectTransform, so the pixels stay crisp. Works in edit mode too.
 /// </summary>
+[RequireComponent(typeof(CanvasRenderer))]
 [AddComponentMenu("UI/Pixel Text")]
 public class PixelText : MaskableGraphic
 {

@@ -10,6 +10,12 @@ public enum CollectibleType
     Palo
 }
 
+public enum GameOverReason
+{
+    ExamFailed,
+    TimeUp
+}
+
 /// <summary>
 /// Persists player stats, inventory, mission progress, and scene spawn state across scenes.
 /// </summary>
@@ -71,6 +77,12 @@ public class GameManager : MonoBehaviour
     /// <summary>True once the player has entered a building in this run.</summary>
     public bool HasEnteredBuilding => hasLastExteriorPosition;
 
+    public GameClock Clock { get; private set; }
+
+    /// <summary>Why the last run ended, for the GameOver screen.</summary>
+    public GameOverReason LastGameOverReason { get; private set; }
+    public string LastGameOverDetail { get; private set; } = "";
+
     public event Action OnStatsChanged;
     public event Action<string> OnStatusMessage;
 
@@ -109,6 +121,7 @@ public class GameManager : MonoBehaviour
 
         instance = this;
         DontDestroyOnLoad(gameObject);
+        Clock = gameObject.AddComponent<GameClock>();
         SceneManager.sceneLoaded += HandleSceneLoaded;
     }
 
@@ -257,8 +270,18 @@ public class GameManager : MonoBehaviour
         SceneManager.LoadScene(sceneName);
     }
 
+    /// <summary>Goes to the GameOver screen, which shows the reason.</summary>
+    public void EndGame(GameOverReason reason, string detail = "")
+    {
+        LastGameOverReason = reason;
+        LastGameOverDetail = detail;
+        isInputBlocked = false;
+        SceneManager.LoadScene(GameOverSceneName);
+    }
+
     public void ResetGame()
     {
+        Clock.ResetClock();
         utCoins = 0;
         currentHealth = MaxHealth;
         botellas = 0;

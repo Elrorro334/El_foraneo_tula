@@ -749,7 +749,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Text: "Se agotó el tiempo de 30 segundos en la prueba de memoria.\n\n¡Inténtalo de nuevo para recuperar tus 3 termos de café!"
+  m_Text: "No aprobaste el examen remedial.\n\n¡Inténtalo de nuevo para recuperar tus 3 termos de café!"
   m_PixelScale: 2
   m_Alignment: 4
   m_LineSpacing: 2

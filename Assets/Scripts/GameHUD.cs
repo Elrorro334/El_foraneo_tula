@@ -3,7 +3,7 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 /// <summary>
-/// Persistent HUD displaying coffee thermos health (3 lives with halves), UTcoins, inventory, and prompts.
+/// Persistent HUD displaying coffee thermos health (3 lives with halves), UTcoins, inventory, clock, and prompts.
 /// </summary>
 public class GameHUD : MonoBehaviour
 {
@@ -29,6 +29,10 @@ public class GameHUD : MonoBehaviour
     private Text palosText;
     private Text objectiveText;
     private Text stickHintText;
+
+    private static readonly Color ClockColor = new Color(0.98f, 0.94f, 0.81f);
+    private static readonly Color ClockHurryColor = new Color(1f, 0.36f, 0.3f);
+    private PixelText clockText;
 
     private GameObject promptBox;
     private Text promptText;
@@ -101,7 +105,16 @@ public class GameHUD : MonoBehaviour
             }
         }
 
+        UpdateClock();
         UpdateInteractionPrompt();
+    }
+
+    private void UpdateClock()
+    {
+        if (clockText == null) return;
+        GameClock clock = GameManager.Instance.Clock;
+        clockText.text = clock.TimeText;
+        clockText.color = clock.IsHurry ? ClockHurryColor : ClockColor;
     }
 
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
@@ -251,7 +264,30 @@ public class GameHUD : MonoBehaviour
             FontStyle.Bold);
         promptBox.SetActive(false);
 
-        // Top-center toast notification
+        // Top-center clock: 64x18 pixel-art board at 3x, with the time to the right of its icon
+        Image clockBoard = UIHelper.CreateImage(
+            hudCanvas.transform,
+            "Clock",
+            Resources.Load<Sprite>("GameSprites/reloj"),
+            new Vector2(0.5f, 1f),
+            new Vector2(0.5f, 1f),
+            new Vector2(0.5f, 1f),
+            new Vector2(0f, -12f),
+            new Vector2(192f, 54f));
+
+        GameObject clockTextGo = new GameObject("ClockText", typeof(RectTransform));
+        clockTextGo.transform.SetParent(clockBoard.transform, false);
+        RectTransform clockTextRect = (RectTransform)clockTextGo.transform;
+        clockTextRect.anchorMin = Vector2.zero;
+        clockTextRect.anchorMax = Vector2.one;
+        clockTextRect.offsetMin = new Vector2(51f, 0f);
+        clockTextRect.offsetMax = new Vector2(-6f, 0f);
+        clockText = clockTextGo.AddComponent<PixelText>();
+        clockText.pixelScale = 3;
+        clockText.raycastTarget = false;
+        UpdateClock();
+
+        // Top-center toast notification, below the clock
         RectTransform toastRt = UIHelper.CreatePanel(
             hudCanvas.transform,
             "ToastMessage",
@@ -259,7 +295,7 @@ public class GameHUD : MonoBehaviour
             new Vector2(0.5f, 1f),
             new Vector2(0.5f, 1f),
             new Vector2(0.5f, 1f),
-            new Vector2(0f, -18f),
+            new Vector2(0f, -74f),
             new Vector2(440f, 42f));
         toastBox = toastRt.gameObject;
         toastText = UIHelper.CreateText(

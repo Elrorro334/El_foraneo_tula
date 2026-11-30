@@ -34,6 +34,10 @@ public class RectoraNPC : MonoBehaviour, IInteractable
                 "Su reinscripcion en la Universidad Tecnologica de Tula-Tepeji (UTTT) ha sido validada oficialmente.",
                 "¡Felicidades y mucho exito en su cuatrimestre!"
             },
-            () => UnityEngine.SceneManagement.SceneManager.LoadScene(GameManager.VictorySceneName));
+            () =>
+            {
+                gm.Clock.Stop();
+                UnityEngine.SceneManagement.SceneManager.LoadScene(GameManager.VictorySceneName);
+            });
     }
 }

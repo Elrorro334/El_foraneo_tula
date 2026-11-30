@@ -17,6 +17,8 @@ public class BuildingMissionManager : MonoBehaviour
     private int totalObjectives;
     private bool missionFinished;
 
+    public string MissionId => missionId;
+    public int CoinReward => coinReward;
     public bool IsMissionFinished => missionFinished;
     public bool ReadyForDelivery => requiresDeliveryStation && completedObjectives >= totalObjectives && !missionFinished;
 
@@ -46,12 +48,16 @@ public class BuildingMissionManager : MonoBehaviour
         if (missionFinished)
         {
             completedObjectives = totalObjectives;
-            GameManager.Instance.ShowStatusMessage($"{missionTitle}: ya completada.");
         }
-        else
-        {
-            GameManager.Instance.ShowStatusMessage($"Mision: {missionTitle} (0/{totalObjectives} {objectiveNoun})");
-        }
+
+        ShowMissionStatus();
+    }
+
+    public void ShowMissionStatus()
+    {
+        GameManager.Instance.ShowStatusMessage(missionFinished
+            ? $"{missionTitle}: ya completada."
+            : $"Mision: {missionTitle} ({completedObjectives}/{totalObjectives} {objectiveNoun})");
     }
 
     public void NotifyObjectiveCompleted(MissionObjective obj)

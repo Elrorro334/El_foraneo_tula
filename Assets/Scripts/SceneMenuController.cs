@@ -40,15 +40,61 @@ public class SceneMenuController : MonoBehaviour
 
     private void Start()
     {
+        GameManager gm = GameManager.Instance;
+
+        if (screenType == MenuScreenType.GameOver)
+        {
+            ShowGameOverReason(gm);
+        }
+
         if (screenType == MenuScreenType.Victory && summaryText != null)
         {
-            GameManager gm = GameManager.Instance;
             summaryText.text =
-                $"¡Reinscripción completada antes de las 6:00 PM!\n\n" +
+                $"¡Reinscripción completada antes de las 6:00 PM!\n" +
+                $"Pagaste a las {gm.Clock.TimeText}.\n\n" +
                 $"UTcoins reunidas: {gm.UtCoins.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)} / " +
                 $"{GameManager.TargetCoins.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)}\n" +
                 $"Salud restante: {gm.CurrentHealth:0.0} / {GameManager.MaxHealth:0.0} termos";
         }
+    }
+
+    private void ShowGameOverReason(GameManager gm)
+    {
+        if (gm.LastGameOverReason == GameOverReason.ExamFailed)
+        {
+            // Without a detail (scene opened directly) the text saved in the scene stays.
+            if (summaryText != null && !string.IsNullOrEmpty(gm.LastGameOverDetail))
+            {
+                summaryText.text = $"{gm.LastGameOverDetail}\n\n¡Inténtalo de nuevo para recuperar tus 3 termos de café!";
+            }
+            return;
+        }
+
+        GameObject title = GameObject.Find("Txt_Titulo");
+        PixelText titleText = title != null ? title.GetComponent<PixelText>() : null;
+        if (titleText != null) titleText.text = "GAME OVER\nSE ACABÓ EL TIEMPO";
+
+        if (summaryText != null)
+        {
+            int missing = GameManager.TargetCoins - gm.UtCoins;
+            summaryText.text = "Dieron las 6:00 PM y el sistema de reinscripción cerró.\n\n" + (missing > 0
+                ? $"Te faltaron {missing.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)} UTcoins."
+                : "Ya tenías las monedas, ¡solo faltaba pagarle a la Rectora!");
+        }
+
+        // No retry: the exam leads back to the campus, where it is already 6:00 PM.
+        GameObject retry = GameObject.Find("Btn_Reintentar");
+        if (retry != null) retry.SetActive(false);
+        MoveButton("Btn_JugarDeNuevo", -110f);
+        MoveButton("Btn_Menu", 110f);
+    }
+
+    private static void MoveButton(string objectName, float x)
+    {
+        GameObject go = GameObject.Find(objectName);
+        if (go == null) return;
+        RectTransform rect = (RectTransform)go.transform;
+        rect.anchoredPosition = new Vector2(x, rect.anchoredPosition.y);
     }
 
     private void WireNamedButton(string objectName, UnityEngine.Events.UnityAction action)
