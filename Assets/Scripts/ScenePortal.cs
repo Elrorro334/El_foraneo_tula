@@ -2,7 +2,8 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 
 /// <summary>
-/// Transitions the player to another scene, optionally gating access by UTcoin count.
+/// Transitions the player to another scene, optionally gating access by UTcoin count
+/// and closing once its mission is completed.
 /// </summary>
 public class ScenePortal : MonoBehaviour, IInteractable
 {
@@ -21,17 +22,38 @@ public class ScenePortal : MonoBehaviour, IInteractable
     [SerializeField] private Collider2D solidBlockerCollider;
     [SerializeField] private string lockedMessage = "Necesitas 2,000 UTcoins para entrar a Rectoria.";
 
+    [Header("Cierre al completar el nivel")]
+    [Tooltip("Si esta mision ya se completo, el edificio queda cerrado. Vacio = nunca se cierra.")]
+    [SerializeField] private string closeWhenMissionCompleted = "";
+    [SerializeField] private string completedMessage = "Este edificio ya está completado.";
+    [Tooltip("Objetos visibles solo mientras esta abierto (tapete, flecha).")]
+    [SerializeField] private GameObject[] openVisuals;
+    [Tooltip("Objetos visibles solo cuando ya esta cerrado (tablas, sello).")]
+    [SerializeField] private GameObject[] closedVisuals;
+
+    private const float MessageCooldown = 2f;
+
+    private Collider2D doorCollider;
+    private float nextMessageTime;
+
+    private bool IsClosed => GameManager.Instance.IsMissionCompleted(closeWhenMissionCompleted);
+
+    private void Awake()
+    {
+        doorCollider = GetComponent<Collider2D>();
+    }
+
     private void Start()
     {
-        RefreshBlocker();
-        GameManager.Instance.OnStatsChanged += RefreshBlocker;
+        Refresh();
+        GameManager.Instance.OnStatsChanged += Refresh;
     }
 
     private void OnDestroy()
     {
         if (GameManager.HasInstance)
         {
-            GameManager.Instance.OnStatsChanged -= RefreshBlocker;
+            GameManager.Instance.OnStatsChanged -= Refresh;
         }
     }
 
@@ -41,9 +63,17 @@ public class ScenePortal : MonoBehaviour, IInteractable
         TryEnter(other.gameObject);
     }
 
+    private void OnCollisionEnter2D(Collision2D collision)
+    {
+        // The door is only solid when the building is closed
+        if (!IsClosed || !collision.collider.CompareTag("Player") || Time.time < nextMessageTime) return;
+        nextMessageTime = Time.time + MessageCooldown;
+        GameManager.Instance.ShowStatusMessage(completedMessage);
+    }
+
     public bool CanInteract(GameObject player)
     {
-        return requireInteractKey;
+        return requireInteractKey && !IsClosed;
     }
 
     public string GetInteractionPrompt()
@@ -58,6 +88,12 @@ public class ScenePortal : MonoBehaviour, IInteractable
 
     private void TryEnter(GameObject player)
     {
+        if (IsClosed)
+        {
+            GameManager.Instance.ShowStatusMessage(completedMessage);
+            return;
+        }
+
         if (requiredCoins > 0 && GameManager.Instance.UtCoins < requiredCoins)
         {
             GameManager.Instance.ShowStatusMessage(lockedMessage);
@@ -71,6 +107,26 @@ public class ScenePortal : MonoBehaviour, IInteractable
         }
 
         GameManager.Instance.LoadSceneWithSpawn(targetSceneName, targetSpawnId, returnPos);
+    }
+
+    private void Refresh()
+    {
+        RefreshBlocker();
+        if (string.IsNullOrEmpty(closeWhenMissionCompleted)) return;
+
+        bool closed = IsClosed;
+        if (doorCollider != null) doorCollider.isTrigger = !closed;
+        SetAllActive(openVisuals, !closed);
+        SetAllActive(closedVisuals, closed);
+    }
+
+    private static void SetAllActive(GameObject[] objects, bool active)
+    {
+        if (objects == null) return;
+        foreach (GameObject go in objects)
+        {
+            if (go != null) go.SetActive(active);
+        }
     }
 
     private void RefreshBlocker()

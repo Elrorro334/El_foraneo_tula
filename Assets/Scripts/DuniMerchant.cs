@@ -1,12 +1,13 @@
 using UnityEngine;
 
 /// <summary>
-/// Ally NPC Duni (the merchant): roams gently or waits in the plaza and opens the barter shop.
+/// Ally NPC Duni (the merchant): roams the campus (or a fixed route without a CampusRoamer) and opens the barter shop.
 /// </summary>
 public class DuniMerchant : MonoBehaviour, IInteractable
 {
     [SerializeField] private float moveSpeed = 1.2f;
     [SerializeField] private float stopForPlayerRadius = 2.6f;
+    [Tooltip("Ruta fija; solo se usa si no tiene CampusRoamer.")]
     [SerializeField] private Vector2[] roamOffsets = new Vector2[]
     {
         new Vector2(0f, 0f),
@@ -16,6 +17,7 @@ public class DuniMerchant : MonoBehaviour, IInteractable
     private Vector2 originPos;
     private int roamIndex;
     private SpriteRenderer spriteRenderer;
+    private CampusRoamer roamer;
     private Transform playerTransform;
     private bool hasGreeted;
 
@@ -23,11 +25,12 @@ public class DuniMerchant : MonoBehaviour, IInteractable
     {
         originPos = transform.position;
         spriteRenderer = GetComponent<SpriteRenderer>();
+        roamer = GetComponent<CampusRoamer>();
     }
 
     private void Update()
     {
-        if (GameManager.Instance.IsInputBlocked || roamOffsets == null || roamOffsets.Length <= 1) return;
+        if (GameManager.Instance.IsInputBlocked) return;
 
         if (playerTransform == null)
         {
@@ -40,6 +43,14 @@ public class DuniMerchant : MonoBehaviour, IInteractable
             return;
         }
 
+        if (roamer != null && roamer.IsAvailable)
+        {
+            if (roamer.TryGetMoveTarget(Time.deltaTime, out Vector2 roamTarget)) MoveTowards(roamTarget);
+            return;
+        }
+
+        if (roamOffsets == null || roamOffsets.Length <= 1) return;
+
         Vector2 target = originPos + roamOffsets[roamIndex];
         Vector2 delta = target - (Vector2)transform.position;
         if (delta.magnitude <= 0.1f)
@@ -48,8 +59,13 @@ public class DuniMerchant : MonoBehaviour, IInteractable
             return;
         }
 
-        Vector2 step = delta.normalized * (moveSpeed * Time.deltaTime);
-        transform.position = (Vector2)transform.position + step;
+        MoveTowards(target);
+    }
+
+    private void MoveTowards(Vector2 target)
+    {
+        Vector2 delta = target - (Vector2)transform.position;
+        transform.position = Vector2.MoveTowards(transform.position, target, moveSpeed * Time.deltaTime);
         if (spriteRenderer != null && Mathf.Abs(delta.x) > 0.05f)
         {
             spriteRenderer.flipX = delta.x < 0f;

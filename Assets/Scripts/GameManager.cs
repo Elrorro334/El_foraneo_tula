@@ -68,6 +68,9 @@ public class GameManager : MonoBehaviour
     public int Palos => palos;
     public bool IsInputBlocked => isInputBlocked;
 
+    /// <summary>True once the player has entered a building in this run.</summary>
+    public bool HasEnteredBuilding => hasLastExteriorPosition;
+
     public event Action OnStatsChanged;
     public event Action<string> OnStatusMessage;
 

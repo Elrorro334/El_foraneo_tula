@@ -1,7 +1,7 @@
 using UnityEngine;
 
 /// <summary>
-/// University police enemy: patrols a route, chases on sight, scolds and strikes for 0.5 life, and can be stunned by the stick.
+/// University police enemy: roams the campus (or a fixed route without a CampusRoamer), chases on sight, scolds and strikes for 0.5 life, and can be stunned by the stick.
 /// Deliberately a bit clumsy: reacts late, gives up quickly, and only one officer chases the player at a time.
 /// </summary>
 [RequireComponent(typeof(Rigidbody2D))]
@@ -13,6 +13,7 @@ public class PoliceAI : MonoBehaviour
     [SerializeField] private float visionRange = 3f;
     [SerializeField] private float loseSightRange = 4.5f;
     [SerializeField] private float catchDistance = 0.7f;
+    [Tooltip("Ruta fija; solo se usa si no tiene CampusRoamer.")]
     [SerializeField] private Vector2[] patrolOffsets = new Vector2[]
     {
         new Vector2(0f, 0f),
@@ -51,6 +52,7 @@ public class PoliceAI : MonoBehaviour
 
     private Rigidbody2D rb;
     private SpriteRenderer spriteRenderer;
+    private CampusRoamer roamer;
     private Vector2 originPos;
     private int patrolIndex;
     private float stunTimer;
@@ -76,6 +78,7 @@ public class PoliceAI : MonoBehaviour
     {
         rb = GetComponent<Rigidbody2D>();
         rb.gravityScale = 0f;
+        roamer = GetComponent<CampusRoamer>();
         rb.constraints = RigidbodyConstraints2D.FreezeRotation;
 
         spriteRenderer = GetComponent<SpriteRenderer>();
@@ -196,6 +199,7 @@ public class PoliceAI : MonoBehaviour
     {
         state = next;
         stateTimer = 0f;
+        if (next == State.Chase && roamer != null) roamer.CancelPath(); // the chase takes the officer off the route
         RefreshTint();
     }
 
@@ -240,6 +244,19 @@ public class PoliceAI : MonoBehaviour
 
     private void Patrol()
     {
+        if (roamer != null && roamer.IsAvailable)
+        {
+            if (roamer.TryGetMoveTarget(Time.fixedDeltaTime, out Vector2 roamTarget))
+            {
+                MoveTowards(roamTarget, patrolSpeed);
+            }
+            else
+            {
+                rb.linearVelocity = Vector2.zero;
+            }
+            return;
+        }
+
         if (patrolOffsets == null || patrolOffsets.Length == 0)
         {
             rb.linearVelocity = Vector2.zero;
@@ -268,7 +285,7 @@ public class PoliceAI : MonoBehaviour
         Vector2 dir = delta.normalized;
         rb.linearVelocity = dir * moveSpeed;
 
-        if (spriteRenderer != null && Mathf.Abs(dir.x) > 0.05f)
+        if (spriteRenderer != null && Mathf.Abs(dir.x) > 0.2f)
         {
             spriteRenderer.flipX = dir.x < 0f;
         }
