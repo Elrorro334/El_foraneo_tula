@@ -3,7 +3,8 @@ using UnityEngine.SceneManagement;
 
 /// <summary>
 /// In-game clock: starts at 2:00 PM and ends the game at 6:00 PM, when the enrollment system closes.
-/// Runs on the campus and inside buildings; stops during dialogues, the shop, the pause menu,
+/// Runs on the campus and inside buildings, also during the building challenges and the officers' attacks.
+/// Stops during dialogues, the shop, the building introductions, the pause menu, the ending cutscene,
 /// the remedial exam and the menu screens. Lives on the GameManager object.
 /// </summary>
 public class GameClock : MonoBehaviour
@@ -53,6 +54,15 @@ public class GameClock : MonoBehaviour
         elapsedSeconds = 0f;
         nextWarning = 0;
         isStopped = false;
+    }
+
+    /// <summary>
+    /// Moves the time forward as a penalty. If it reaches closing time, the game ends the next time the clock runs.
+    /// </summary>
+    public void AdvanceMinutes(int minutes)
+    {
+        if (isStopped) return;
+        elapsedSeconds = Mathf.Min(elapsedSeconds + minutes / 60f * RealSecondsPerHour, TotalSeconds);
     }
 
     /// <summary>Freezes the time for the rest of the run (the player already paid).</summary>

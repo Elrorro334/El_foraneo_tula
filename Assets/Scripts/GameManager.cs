@@ -74,6 +74,15 @@ public class GameManager : MonoBehaviour
     public int Palos => palos;
     public bool IsInputBlocked => isInputBlocked;
 
+    /// <summary>
+    /// An officer is hitting the player, or the player is solving a building challenge: they can't move, attack,
+    /// interact or pause, but the rest of the game (clock, NPCs) keeps going. Released when a scene loads.
+    /// </summary>
+    public bool IsPlayerHeld { get; private set; }
+
+    /// <summary>The player can't act, because the game is paused or because they are being held.</summary>
+    public bool IsPlayerLocked => isInputBlocked || IsPlayerHeld;
+
     /// <summary>True once the player has entered a building in this run.</summary>
     public bool HasEnteredBuilding => hasLastExteriorPosition;
 
@@ -142,6 +151,11 @@ public class GameManager : MonoBehaviour
     public void SetInputBlocked(bool blocked)
     {
         isInputBlocked = blocked;
+    }
+
+    public void SetPlayerHeld(bool held)
+    {
+        IsPlayerHeld = held;
     }
 
     public void ShowStatusMessage(string message)
@@ -304,6 +318,8 @@ public class GameManager : MonoBehaviour
 
     private void HandleSceneLoaded(Scene scene, LoadSceneMode mode)
     {
+        IsPlayerHeld = false;
+
         if (IsNonGameplayScene(scene.name))
         {
             nextSpawnId = "";

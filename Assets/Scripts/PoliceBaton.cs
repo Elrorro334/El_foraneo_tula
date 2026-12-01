@@ -28,6 +28,8 @@ public class PoliceBaton : MonoBehaviour
     private SpriteRenderer officer;
     private Transform hand;
     private bool isStriking;
+    private float lastAngle;
+    private Coroutine recovering;
 
     /// <summary>Held up as a threat (while chasing).</summary>
     public bool IsRaised { get; set; }
@@ -64,20 +66,28 @@ public class PoliceBaton : MonoBehaviour
         SetAngle(Side > 0f ? angle : 180f - angle);
     }
 
-    /// <summary>Swings at a point. The coroutine ends at the moment of impact.</summary>
-    public IEnumerator Strike(Vector2 target)
+    /// <summary>
+    /// Swings at a point. The coroutine ends at the moment of impact, so another swing can follow right away.
+    /// </summary>
+    /// <param name="backhand">Swings from the opposite side.</param>
+    /// <param name="impactScale">Size of the impact effect.</param>
+    public IEnumerator Strike(Vector2 target, bool backhand = false, float impactScale = 1f)
     {
+        if (recovering != null) StopCoroutine(recovering);
+        bool continuesCombo = isStriking;
         isStriking = true;
         Vector2 direction = target - (Vector2)transform.position;
         float aim = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
-        float from = aim + WindUpAngle * Side;
-        float to = aim + FollowThroughAngle * Side;
+        float side = backhand ? -Side : Side;
+        float from = aim + WindUpAngle * side;
+        float to = aim + FollowThroughAngle * side;
 
-        yield return Rotate(aim, from, windUpTime);
+        // A combo continues from where the previous swing ended
+        yield return Rotate(continuesCombo ? lastAngle : aim, from, windUpTime);
         yield return Rotate(from, to, swingTime);
 
-        StartCoroutine(ShowImpact(target));
-        StartCoroutine(Recover());
+        StartCoroutine(ShowImpact(target, impactScale));
+        recovering = StartCoroutine(Recover());
     }
 
     private IEnumerator Rotate(float from, float to, float duration)
@@ -94,9 +104,10 @@ public class PoliceBaton : MonoBehaviour
     {
         yield return new WaitForSeconds(recoverTime);
         isStriking = false;
+        recovering = null;
     }
 
-    private IEnumerator ShowImpact(Vector2 position)
+    private IEnumerator ShowImpact(Vector2 position, float scale)
     {
         GameObject fx = new GameObject("ImpactoMacana");
         fx.transform.position = position;
@@ -109,13 +120,14 @@ public class PoliceBaton : MonoBehaviour
 
         for (float elapsed = 0f; elapsed < ImpactTime && fx != null; elapsed += Time.deltaTime)
         {
-            fx.transform.localScale = Vector3.one * Mathf.Lerp(0.6f, 1.3f, elapsed / ImpactTime);
+            fx.transform.localScale = Vector3.one * (scale * Mathf.Lerp(0.6f, 1.3f, elapsed / ImpactTime));
             yield return null;
         }
     }
 
     private void SetAngle(float degrees)
     {
+        lastAngle = degrees;
         hand.localRotation = Quaternion.Euler(0f, 0f, degrees);
     }
 }

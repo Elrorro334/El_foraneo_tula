@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 /// <summary>
-/// Simple RPG text-box dialogue system for Duni, Rectora, and Police scolding.
+/// Simple RPG text-box dialogue system (prefab Resources/UI/DialogueSystem). Duni and the Rectora use dialogues that wait for the player;
+/// the officers' scolding is a timed message that closes by itself and doesn't stop the game.
 /// </summary>
 public class DialogueSystem : MonoBehaviour
 {
@@ -18,16 +20,19 @@ public class DialogueSystem : MonoBehaviour
         }
     }
 
-    private Canvas dialogueCanvas;
-    private GameObject panelRoot;
-    private Text speakerText;
-    private Text bodyText;
+    [SerializeField] private GameObject panelRoot;
+    [SerializeField] private Text speakerText;
+    [SerializeField] private Text bodyText;
+    [SerializeField] private GameObject nextButton;
 
     private readonly Queue<string> linesQueue = new Queue<string>();
     private Action onDialogueComplete;
     private float nextAdvanceAllowedTime;
+    private bool isTimed;
+    private float timedHideTime;
 
-    public bool IsOpen => panelRoot != null && panelRoot.activeSelf;
+    /// <summary>A dialogue that waits for the player is open (timed messages don't count).</summary>
+    public bool IsOpen => panelRoot != null && panelRoot.activeSelf && !isTimed;
 
     private static void EnsureInstance()
     {
@@ -36,8 +41,7 @@ public class DialogueSystem : MonoBehaviour
         instance = FindFirstObjectByType<DialogueSystem>();
         if (instance != null) return;
 
-        GameObject go = new GameObject("DialogueSystem");
-        instance = go.AddComponent<DialogueSystem>();
+        instance = UIHelper.SpawnPrefab<DialogueSystem>("UI/DialogueSystem");
     }
 
     private void Awake()
@@ -50,11 +54,24 @@ public class DialogueSystem : MonoBehaviour
 
         instance = this;
         DontDestroyOnLoad(gameObject);
-        BuildUI();
+        SceneManager.sceneLoaded += OnSceneLoaded;
+    }
+
+    private void OnDestroy()
+    {
+        SceneManager.sceneLoaded -= OnSceneLoaded;
+    }
+
+    private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+    {
+        HideTimed();
     }
 
     private void Update()
     {
+        // Also make room for the shop, the pause menu and other screens
+        if (isTimed && (Time.time >= timedHideTime || GameManager.Instance.IsInputBlocked)) HideTimed();
+
         if (!IsOpen || Time.unscaledTime < nextAdvanceAllowedTime) return;
 
         if (Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.Space))
@@ -72,6 +89,8 @@ public class DialogueSystem : MonoBehaviour
         }
 
         UIHelper.EnsureEventSystem();
+        isTimed = false;
+        nextButton.SetActive(true);
         linesQueue.Clear();
         foreach (string line in lines)
         {
@@ -86,6 +105,27 @@ public class DialogueSystem : MonoBehaviour
         AdvanceLine();
     }
 
+    /// <summary>Shows a message that closes by itself, without stopping the game or asking for a key.</summary>
+    public void ShowTimed(string speaker, string line, float seconds)
+    {
+        if (IsOpen) return; // never replace a dialogue the player is reading
+
+        isTimed = true;
+        timedHideTime = Time.time + seconds;
+        nextButton.SetActive(false);
+        speakerText.text = speaker;
+        bodyText.text = line;
+        panelRoot.SetActive(true);
+    }
+
+    private void HideTimed()
+    {
+        if (!isTimed) return;
+        isTimed = false;
+        panelRoot.SetActive(false);
+    }
+
+    /// <summary>Also called by the next button (On Click).</summary>
     public void AdvanceLine()
     {
         if (linesQueue.Count == 0)
@@ -106,74 +146,5 @@ public class DialogueSystem : MonoBehaviour
         Action callback = onDialogueComplete;
         onDialogueComplete = null;
         callback?.Invoke();
-    }
-
-    private void BuildUI()
-    {
-        dialogueCanvas = UIHelper.CreateCanvas("Dialogue_Canvas", 30);
-        dialogueCanvas.transform.SetParent(transform, false);
-
-        RectTransform border = UIHelper.CreatePanel(
-            dialogueCanvas.transform,
-            "DialogueBorder",
-            new Color(0.85f, 0.78f, 0.45f, 0.96f),
-            new Vector2(0.5f, 0f),
-            new Vector2(0.5f, 0f),
-            new Vector2(0.5f, 0f),
-            new Vector2(0f, 24f),
-            new Vector2(780f, 176f));
-
-        panelRoot = border.gameObject;
-
-        RectTransform inner = UIHelper.CreatePanel(
-            border,
-            "DialogueInner",
-            new Color(0.06f, 0.08f, 0.12f, 0.96f),
-            Vector2.zero,
-            Vector2.one,
-            new Vector2(0.5f, 0.5f),
-            Vector2.zero,
-            new Vector2(-8f, -8f));
-
-        speakerText = UIHelper.CreateText(
-            inner,
-            "SpeakerName",
-            "Personaje",
-            22,
-            TextAnchor.UpperLeft,
-            new Color(1f, 0.85f, 0.28f),
-            new Vector2(0f, 1f),
-            new Vector2(1f, 1f),
-            new Vector2(20f, -44f),
-            new Vector2(-20f, -12f),
-            FontStyle.Bold);
-
-        bodyText = UIHelper.CreateText(
-            inner,
-            "DialogueBody",
-            "",
-            20,
-            TextAnchor.UpperLeft,
-            Color.white,
-            Vector2.zero,
-            Vector2.one,
-            new Vector2(20f, 38f),
-            new Vector2(-20f, -48f));
-
-        UIHelper.CreateButton(
-            inner,
-            "NextButton",
-            "[E / Enter] Siguiente",
-            new Color(0.2f, 0.35f, 0.55f),
-            Color.white,
-            15,
-            new Vector2(1f, 0f),
-            new Vector2(1f, 0f),
-            new Vector2(1f, 0f),
-            new Vector2(-16f, 10f),
-            new Vector2(190f, 32f),
-            AdvanceLine);
-
-        panelRoot.SetActive(false);
     }
 }

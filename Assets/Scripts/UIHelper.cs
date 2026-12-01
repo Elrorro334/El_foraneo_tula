@@ -23,6 +23,21 @@ public static class UIHelper
         return cachedFont;
     }
 
+    /// <summary>Creates a window from its prefab in a Resources folder.</summary>
+    public static T SpawnPrefab<T>(string resourcePath) where T : Component
+    {
+        T prefab = Resources.Load<T>(resourcePath);
+        if (prefab == null)
+        {
+            Debug.LogError($"Missing prefab: Resources/{resourcePath}");
+            return null;
+        }
+
+        T window = UnityEngine.Object.Instantiate(prefab);
+        window.name = prefab.name;
+        return window;
+    }
+
     public static void EnsureEventSystem()
     {
         if (UnityEngine.Object.FindFirstObjectByType<EventSystem>() != null) return;
@@ -30,27 +45,6 @@ public static class UIHelper
         GameObject esGo = new GameObject("EventSystem");
         esGo.AddComponent<EventSystem>();
         esGo.AddComponent<StandaloneInputModule>();
-    }
-
-    public static Canvas CreateCanvas(string name, int sortingOrder, bool dontDestroyOnLoad = true)
-    {
-        GameObject go = new GameObject(name);
-        if (dontDestroyOnLoad)
-        {
-            UnityEngine.Object.DontDestroyOnLoad(go);
-        }
-
-        Canvas canvas = go.AddComponent<Canvas>();
-        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = sortingOrder;
-
-        CanvasScaler scaler = go.AddComponent<CanvasScaler>();
-        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1280f, 720f);
-        scaler.matchWidthOrHeight = 0.5f;
-
-        go.AddComponent<GraphicRaycaster>();
-        return canvas;
     }
 
     public static RectTransform CreatePanel(
@@ -110,74 +104,5 @@ public static class UIHelper
         text.horizontalOverflow = HorizontalWrapMode.Wrap;
         text.verticalOverflow = VerticalWrapMode.Overflow;
         return text;
-    }
-
-    public static Image CreateImage(
-        Transform parent,
-        string name,
-        Sprite sprite,
-        Vector2 anchorMin,
-        Vector2 anchorMax,
-        Vector2 pivot,
-        Vector2 anchoredPos,
-        Vector2 size)
-    {
-        GameObject go = new GameObject(name, typeof(RectTransform), typeof(Image));
-        go.transform.SetParent(parent, false);
-
-        RectTransform rt = go.GetComponent<RectTransform>();
-        rt.anchorMin = anchorMin;
-        rt.anchorMax = anchorMax;
-        rt.pivot = pivot;
-        rt.anchoredPosition = anchoredPos;
-        rt.sizeDelta = size;
-
-        Image img = go.GetComponent<Image>();
-        img.sprite = sprite;
-        img.preserveAspect = true;
-        return img;
-    }
-
-    public static Button CreateButton(
-        Transform parent,
-        string name,
-        string label,
-        Color bgColor,
-        Color textColor,
-        int fontSize,
-        Vector2 anchorMin,
-        Vector2 anchorMax,
-        Vector2 pivot,
-        Vector2 anchoredPos,
-        Vector2 size,
-        Action onClick)
-    {
-        RectTransform rt = CreatePanel(parent, name, bgColor, anchorMin, anchorMax, pivot, anchoredPos, size);
-        Button btn = rt.gameObject.AddComponent<Button>();
-        ColorBlock colors = btn.colors;
-        colors.normalColor = bgColor;
-        colors.highlightedColor = bgColor * 1.15f;
-        colors.pressedColor = bgColor * 0.85f;
-        btn.colors = colors;
-
-        if (onClick != null)
-        {
-            btn.onClick.AddListener(() => onClick());
-        }
-
-        CreateText(
-            rt,
-            "Label",
-            label,
-            fontSize,
-            TextAnchor.MiddleCenter,
-            textColor,
-            Vector2.zero,
-            Vector2.one,
-            new Vector2(6f, 2f),
-            new Vector2(-6f, -2f),
-            FontStyle.Bold);
-
-        return btn;
     }
 }

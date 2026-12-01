@@ -4,7 +4,8 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// Examen remedial (segunda oportunidad) en AulaRemedial.
+/// Examen remedial (segunda oportunidad) en AulaRemedial. Su ventana esta en la escena (Remedial_Canvas),
+/// y los botones llaman a PressDirection (On Click, 0 a 3).
 /// Tres fases que el jugador tiene que pasar con un tiempo total y un limite de faltas:
 ///   1) Memoria: secuencias de 5 y 7 direcciones, cada vez mas rapidas, se muestran una sola vez.
 ///   2) Calculo rapido: preguntas aleatorias con 4 opciones (una por direccion) y pocos segundos por pregunta.
@@ -47,15 +48,17 @@ public class RemedialMinigame : MonoBehaviour
     private static readonly Color GoodColor = new Color(0.3f, 0.9f, 0.4f);
     private static readonly Color BadColor = new Color(0.95f, 0.25f, 0.25f);
 
-    private Canvas remedialCanvas;
-    private Text phaseText;
-    private Text timerText;
-    private Text faltasText;
-    private Text statusText;
-    private Text progressText;
-    private readonly Button[] dirButtons = new Button[4];
-    private readonly Image[] dirImages = new Image[4];
-    private readonly Text[] dirTexts = new Text[4];
+    [Header("Ventana")]
+    [SerializeField] private Canvas remedialCanvas;
+    [SerializeField] private Text phaseText;
+    [SerializeField] private Text timerText;
+    [SerializeField] private Text faltasText;
+    [SerializeField] private Text statusText;
+    [SerializeField] private Text progressText;
+    [Tooltip("En orden: arriba, abajo, izquierda y derecha.")]
+    [SerializeField] private Button[] dirButtons;
+    [SerializeField] private Image[] dirImages;
+    [SerializeField] private Text[] dirTexts;
 
     private Mode mode = Mode.Locked;
     private int faltas;
@@ -79,7 +82,6 @@ public class RemedialMinigame : MonoBehaviour
     private void Start()
     {
         UIHelper.EnsureEventSystem();
-        BuildUI();
         GameManager.Instance.SetInputBlocked(true);
         timeRemaining = examTimeSeconds;
         UpdateFaltas();
@@ -240,7 +242,7 @@ public class RemedialMinigame : MonoBehaviour
         for (int i = 0; i < 4; i++) dirImages[i].color = dirColors[i];
     }
 
-    private void PressDirection(int index)
+    public void PressDirection(int index)
     {
         if (finished) return;
 
@@ -459,96 +461,5 @@ public class RemedialMinigame : MonoBehaviour
         for (int i = 0; i < maxFaltas; i++) marks += i < faltas ? "X " : "_ ";
         faltasText.text = $"Faltas: {marks.TrimEnd()}";
         faltasText.color = faltas >= maxFaltas - 1 ? BadColor : new Color(0.75f, 0.95f, 1f);
-    }
-
-    private void BuildUI()
-    {
-        remedialCanvas = UIHelper.CreateCanvas("Remedial_Canvas", 40, dontDestroyOnLoad: false);
-
-        RectTransform backdrop = UIHelper.CreatePanel(
-            remedialCanvas.transform,
-            "Backdrop",
-            new Color(0.05f, 0.06f, 0.1f, 0.55f), // translucent so the classroom stays visible behind the exam
-            Vector2.zero,
-            Vector2.one,
-            new Vector2(0.5f, 0.5f),
-            Vector2.zero,
-            Vector2.zero);
-
-        RectTransform window = UIHelper.CreatePanel(
-            backdrop,
-            "RemedialWindow",
-            new Color(0.11f, 0.14f, 0.2f, 0.98f),
-            new Vector2(0.5f, 0.5f),
-            new Vector2(0.5f, 0.5f),
-            new Vector2(0.5f, 0.5f),
-            Vector2.zero,
-            new Vector2(720f, 480f));
-
-        UIHelper.CreateText(
-            window, "Title", "AULA DEL REMEDIAL — SEGUNDA OPORTUNIDAD", 22,
-            TextAnchor.MiddleCenter, new Color(1f, 0.82f, 0.28f),
-            new Vector2(0f, 1f), new Vector2(1f, 1f),
-            new Vector2(20f, -46f), new Vector2(-20f, -12f), FontStyle.Bold);
-
-        phaseText = UIHelper.CreateText(
-            window, "Phase", "", 18,
-            TextAnchor.MiddleCenter, new Color(0.75f, 0.95f, 1f),
-            new Vector2(0f, 1f), new Vector2(1f, 1f),
-            new Vector2(20f, -74f), new Vector2(-20f, -46f), FontStyle.Bold);
-
-        timerText = UIHelper.CreateText(
-            window, "Timer", "", 18,
-            TextAnchor.MiddleLeft, new Color(1f, 0.9f, 0.3f),
-            new Vector2(0f, 1f), new Vector2(1f, 1f),
-            new Vector2(28f, -104f), new Vector2(-200f, -76f), FontStyle.Bold);
-
-        faltasText = UIHelper.CreateText(
-            window, "Faltas", "", 18,
-            TextAnchor.MiddleRight, new Color(0.75f, 0.95f, 1f),
-            new Vector2(0f, 1f), new Vector2(1f, 1f),
-            new Vector2(200f, -104f), new Vector2(-28f, -76f), FontStyle.Bold);
-
-        statusText = UIHelper.CreateText(
-            window, "Status", "", 19,
-            TextAnchor.MiddleCenter, Color.white,
-            new Vector2(0f, 1f), new Vector2(1f, 1f),
-            new Vector2(24f, -180f), new Vector2(-24f, -106f));
-
-        progressText = UIHelper.CreateText(
-            window, "Progress", "", 18,
-            TextAnchor.MiddleCenter, new Color(0.75f, 0.95f, 1f),
-            new Vector2(0f, 0f), new Vector2(1f, 0f),
-            new Vector2(20f, 14f), new Vector2(-20f, 46f), FontStyle.Bold);
-
-        Vector2[] positions =
-        {
-            new Vector2(0f, 4f),       // Up
-            new Vector2(0f, -128f),    // Down
-            new Vector2(-200f, -62f),  // Left
-            new Vector2(200f, -62f)    // Right
-        };
-
-        for (int i = 0; i < 4; i++)
-        {
-            int idx = i;
-            Button btn = UIHelper.CreateButton(
-                window,
-                $"DirBtn_{i}",
-                dirLabels[i],
-                dirColors[i],
-                Color.white,
-                17,
-                new Vector2(0.5f, 0.5f),
-                new Vector2(0.5f, 0.5f),
-                new Vector2(0.5f, 0.5f),
-                positions[i],
-                new Vector2(180f, 56f),
-                () => PressDirection(idx));
-
-            dirButtons[i] = btn;
-            dirImages[i] = btn.GetComponent<Image>();
-            dirTexts[i] = btn.GetComponentInChildren<Text>();
-        }
     }
 }

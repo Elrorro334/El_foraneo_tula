@@ -5,7 +5,8 @@ using UnityEngine.UI;
 
 /// <summary>
 /// Ending cutscene in Rectoria: the camera closes in, the student walks to the desk, the coins fly to the
-/// Rectora, she stamps the enrollment and hands over the receipt. Lives on the Rectora (seated at her desk).
+/// Rectora, she stamps the enrollment and hands over the receipt. Lives on the Rectora (seated at her desk);
+/// its bars and texts are in the scene (PaymentCutscene_Canvas).
 /// </summary>
 [RequireComponent(typeof(SpriteRenderer))]
 public class PaymentCutscene : MonoBehaviour
@@ -18,7 +19,15 @@ public class PaymentCutscene : MonoBehaviour
     [Header("Objetos")]
     [SerializeField] private Sprite coinSprite;
     [SerializeField] private Sprite receiptSprite;
-    [SerializeField] private Sprite enrolledStampSprite;
+
+    [Header("Interfaz")]
+    [SerializeField] private Canvas canvas;
+    [SerializeField] private RectTransform topBar;
+    [SerializeField] private RectTransform bottomBar;
+    [SerializeField] private PixelText coinsText;
+    [SerializeField] private GameObject skipHint;
+    [SerializeField] private Image enrolledStamp;
+    [SerializeField] private Image fade;
 
     [Header("Lugares (relativos a la Rectora)")]
     [SerializeField] private Vector2 playerSpot = new Vector2(0f, -1.7f);
@@ -37,11 +46,6 @@ public class PaymentCutscene : MonoBehaviour
     private const int CoinsPerStack = 4;
 
     private SpriteRenderer spriteRenderer;
-    private Canvas canvas;
-    private RectTransform topBar;
-    private RectTransform bottomBar;
-    private PixelText coinsText;
-    private GameObject skipHint;
     private Action onFinished;
     private bool canSkip;
 
@@ -69,7 +73,8 @@ public class PaymentCutscene : MonoBehaviour
         NPCSpriteAnimator idleAnimator = GetComponent<NPCSpriteAnimator>();
         if (idleAnimator != null) idleAnimator.enabled = false;
 
-        BuildUI(coinsBefore);
+        coinsText.text = FormatCoins(coinsBefore);
+        canvas.gameObject.SetActive(true);
         canSkip = true;
         StartCoroutine(PlayRoutine(player, coinsBefore, price));
     }
@@ -209,16 +214,11 @@ public class PaymentCutscene : MonoBehaviour
 
     private IEnumerator PopEnrolledStamp()
     {
-        Image stamp = UIHelper.CreateImage(
-            canvas.transform, "SelloInscrito", enrolledStampSprite,
-            new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-            new Vector2(0f, 205f), enrolledStampSprite.rect.size * 5f);
-        stamp.raycastTarget = false;
-        stamp.transform.localRotation = Quaternion.Euler(0f, 0f, 6f);
+        enrolledStamp.gameObject.SetActive(true);
         yield return Animate(0.22f, t =>
         {
-            stamp.transform.localScale = Vector3.one * Mathf.Lerp(3f, 1f, t);
-            stamp.color = new Color(1f, 1f, 1f, t);
+            enrolledStamp.transform.localScale = Vector3.one * Mathf.Lerp(3f, 1f, t);
+            enrolledStamp.color = new Color(1f, 1f, 1f, t);
         });
         yield return ShakeCamera(0.2f, 0.08f);
     }
@@ -275,9 +275,7 @@ public class PaymentCutscene : MonoBehaviour
     private IEnumerator FadeOut()
     {
         GameManager.Instance.SetInputBlocked(true); // closing the dialogue unblocked it
-        Image fade = UIHelper.CreatePanel(
-            canvas.transform, "Fundido", Color.clear,
-            Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero).GetComponent<Image>();
+        fade.gameObject.SetActive(true);
         yield return Animate(0.8f, t => fade.color = new Color(0f, 0f, 0f, t));
         onFinished?.Invoke();
     }
@@ -319,45 +317,5 @@ public class PaymentCutscene : MonoBehaviour
     private static string FormatCoins(int coins)
     {
         return $"{coins.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)} UTcoins";
-    }
-
-    private void BuildUI(int coinsBefore)
-    {
-        canvas = UIHelper.CreateCanvas("PaymentCutscene_Canvas", 25, dontDestroyOnLoad: false);
-
-        topBar = UIHelper.CreatePanel(
-            canvas.transform, "BarraSuperior", Color.black,
-            new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), Vector2.zero, Vector2.zero);
-        bottomBar = UIHelper.CreatePanel(
-            canvas.transform, "BarraInferior", Color.black,
-            new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f), Vector2.zero, Vector2.zero);
-
-        Vector2 topCenter = new Vector2(0.5f, 1f);
-        UIHelper.CreateImage(
-            canvas.transform, "IconoMoneda", coinSprite, topCenter, topCenter, topCenter,
-            new Vector2(-150f, -18f), new Vector2(48f, 48f));
-        coinsText = CreateText("TextoMonedas", FormatCoins(coinsBefore), 3, new Color(1f, 0.88f, 0.28f),
-            topCenter, new Vector2(30f, -16f), new Vector2(320f, 52f));
-
-        PixelText hint = CreateText("TextoSaltar", "[Esc] Saltar", 2, new Color(0.75f, 0.78f, 0.85f),
-            new Vector2(1f, 0f), new Vector2(-20f, 26f), new Vector2(190f, 32f));
-        skipHint = hint.gameObject;
-    }
-
-    private PixelText CreateText(string name, string content, int scale, Color color, Vector2 corner, Vector2 position, Vector2 size)
-    {
-        GameObject go = new GameObject(name, typeof(RectTransform));
-        go.transform.SetParent(canvas.transform, false);
-        RectTransform rect = (RectTransform)go.transform;
-        rect.anchorMin = rect.anchorMax = rect.pivot = corner;
-        rect.anchoredPosition = position;
-        rect.sizeDelta = size;
-
-        PixelText text = go.AddComponent<PixelText>();
-        text.text = content;
-        text.pixelScale = scale;
-        text.color = color;
-        text.raycastTarget = false;
-        return text;
     }
 }

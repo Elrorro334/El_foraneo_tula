@@ -29,7 +29,7 @@ public class PlayerStickAttack : MonoBehaviour
 
     private void Update()
     {
-        if (GameManager.Instance.IsInputBlocked) return;
+        if (GameManager.Instance.IsPlayerLocked) return;
         if (Time.time < nextAttackTime) return;
 
         bool pressed = Input.GetKeyDown(attackKey) || Input.GetMouseButtonDown(0);

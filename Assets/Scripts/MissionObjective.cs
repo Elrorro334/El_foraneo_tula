@@ -1,7 +1,9 @@
+using System;
 using UnityEngine;
 
 /// <summary>
 /// Interactive station or collectible prop inside a career building mission.
+/// If it has a challenge (a MissionActivity prefab), the player must solve it to complete the objective.
 /// </summary>
 public class MissionObjective : MonoBehaviour, IInteractable
 {
@@ -9,10 +11,18 @@ public class MissionObjective : MonoBehaviour, IInteractable
     [SerializeField] private string completionToast = "Objetivo completado";
     [SerializeField] private bool isDeliveryStation = false;
     [SerializeField] private bool hideWhenDone = false;
+    [Tooltip("Opcional: prefab del reto que hay que resolver.")]
+    [SerializeField] private MissionActivity challengePrefab;
+    [Tooltip("1 = facil, 3 = dificil. En las entrevistas elige a la persona.")]
+    [SerializeField, Range(1, 3)] private int challengeLevel = 1;
+    [Tooltip("Opcional: lo que hay que recoger antes de usar este objetivo.")]
+    [SerializeField] private MissionPickup requiredPickup;
+    [SerializeField] private string missingPickupMessage = "Primero pasa sobre los papeles del suelo para recogerlos.";
 
     private BuildingMissionManager manager;
     private SpriteRenderer spriteRenderer;
     private MissionObjectiveVisual visual;
+    private MissionActivity openChallenge;
     private bool completed;
 
     public bool IsDeliveryStation => isDeliveryStation;
@@ -49,13 +59,34 @@ public class MissionObjective : MonoBehaviour, IInteractable
 
         if (isDeliveryStation)
         {
-            if (manager != null)
-            {
-                manager.NotifyObjectiveCompleted(this);
-            }
+            if (manager == null) return;
+            // If something is still missing, the manager says what
+            if (challengePrefab != null && manager.ReadyForDelivery) OpenChallenge(() => manager.NotifyObjectiveCompleted(this));
+            else manager.NotifyObjectiveCompleted(this);
             return;
         }
 
+        if (completed) return;
+        if (requiredPickup != null && !requiredPickup.IsCollected)
+        {
+            GameManager.Instance.ShowStatusMessage(missingPickupMessage);
+            return;
+        }
+
+        if (challengePrefab != null) OpenChallenge(Complete);
+        else Complete();
+    }
+
+    private void OpenChallenge(Action onSolved)
+    {
+        if (openChallenge != null) return;
+        openChallenge = Instantiate(challengePrefab);
+        openChallenge.name = challengePrefab.name;
+        openChallenge.Open(challengeLevel, onSolved);
+    }
+
+    private void Complete()
+    {
         if (completed) return;
         completed = true;
 

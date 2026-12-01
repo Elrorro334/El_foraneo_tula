@@ -12,6 +12,9 @@ public class CameraFollow : MonoBehaviour
     [SerializeField] private Vector2 maxBounds = new Vector2(40f, 20f);
 
     private Vector3 velocity = Vector3.zero;
+    private Vector3 shakeOffset;
+    private float shakeTimer;
+    private float shakeStrength;
     private Camera cam;
 
     private void Awake()
@@ -27,6 +30,10 @@ public class CameraFollow : MonoBehaviour
 
     private void LateUpdate()
     {
+        // Follow from the real position, without last frame's shake, so it doesn't drift
+        transform.position -= shakeOffset;
+        shakeOffset = Vector3.zero;
+
         if (target == null)
         {
             FindPlayerIfNeeded();
@@ -36,6 +43,19 @@ public class CameraFollow : MonoBehaviour
         Vector3 desired = new Vector3(target.position.x, target.position.y, transform.position.z);
         desired = ClampToBounds(desired);
         transform.position = Vector3.SmoothDamp(transform.position, desired, ref velocity, smoothTime);
+
+        if (shakeTimer > 0f)
+        {
+            shakeTimer -= Time.deltaTime;
+            shakeOffset = Random.insideUnitCircle * shakeStrength;
+            transform.position += shakeOffset;
+        }
+    }
+
+    public void Shake(float duration, float strength)
+    {
+        shakeTimer = duration;
+        shakeStrength = strength;
     }
 
     public void SetTarget(Transform newTarget)
@@ -50,6 +70,8 @@ public class CameraFollow : MonoBehaviour
         Vector3 snapped = new Vector3(target.position.x, target.position.y, transform.position.z);
         transform.position = ClampToBounds(snapped);
         velocity = Vector3.zero;
+        shakeOffset = Vector3.zero;
+        shakeTimer = 0f;
     }
 
     private void FindPlayerIfNeeded()

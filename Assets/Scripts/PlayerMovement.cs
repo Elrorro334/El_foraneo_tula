@@ -18,6 +18,10 @@ public class PlayerMovement : MonoBehaviour
     private float facingLockTimer;
     private bool isScripted;
     private bool isScriptedWalking;
+    private Color baseColor = Color.white;
+
+    private static readonly Color HurtColor = new Color(1f, 0.35f, 0.35f);
+    private const float HurtFlashTime = 0.15f;
 
     public Vector2 FacingDirection => facingDirection;
     public bool IsInvulnerable => isInvulnerable;
@@ -28,6 +32,7 @@ public class PlayerMovement : MonoBehaviour
     {
         rb = GetComponent<Rigidbody2D>();
         spriteRenderer = GetComponent<SpriteRenderer>();
+        if (spriteRenderer != null) baseColor = spriteRenderer.color;
         if (!CompareTag("Player"))
         {
             tag = "Player";
@@ -36,7 +41,7 @@ public class PlayerMovement : MonoBehaviour
 
     private void Update()
     {
-        if (GameManager.Instance.IsInputBlocked)
+        if (GameManager.Instance.IsPlayerLocked)
         {
             input = Vector2.zero;
             return;
@@ -49,13 +54,25 @@ public class PlayerMovement : MonoBehaviour
     {
         if (isKnockedBack || isScripted) return;
 
-        if (GameManager.Instance.IsInputBlocked)
+        if (GameManager.Instance.IsPlayerLocked)
         {
             rb.linearVelocity = Vector2.zero;
             return;
         }
 
         rb.linearVelocity = input * speed;
+    }
+
+    /// <summary>
+    /// A hit in the middle of a combo: hurts, but doesn't push or make the player invulnerable,
+    /// so the next one also lands. Finish the combo with <see cref="ApplyHit"/>.
+    /// </summary>
+    public void ApplyComboHit(float damage)
+    {
+        if (isInvulnerable) return;
+
+        GameManager.Instance.TakeDamage(damage);
+        if (GameManager.Instance.CurrentHealth > 0f) StartCoroutine(FlashRoutine());
     }
 
     public void ApplyHit(float damage, Vector2 knockbackVelocity, float knockbackDuration = 0.2f)
@@ -65,6 +82,7 @@ public class PlayerMovement : MonoBehaviour
         GameManager.Instance.TakeDamage(damage);
         if (GameManager.Instance.CurrentHealth <= 0f) return;
 
+        StartCoroutine(FlashRoutine());
         StartCoroutine(KnockbackRoutine(knockbackVelocity, knockbackDuration));
         StartCoroutine(InvulnerabilityRoutine());
     }
@@ -131,6 +149,14 @@ public class PlayerMovement : MonoBehaviour
         rb.linearVelocity = knockbackVelocity;
         yield return new WaitForSeconds(duration);
         isKnockedBack = false;
+    }
+
+    private IEnumerator FlashRoutine()
+    {
+        if (spriteRenderer == null) yield break;
+        spriteRenderer.color = HurtColor;
+        yield return new WaitForSeconds(HurtFlashTime);
+        spriteRenderer.color = baseColor;
     }
 
     private IEnumerator InvulnerabilityRoutine()

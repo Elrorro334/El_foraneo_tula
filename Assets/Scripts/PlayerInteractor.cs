@@ -17,7 +17,7 @@ public class PlayerInteractor : MonoBehaviour
 
     private void Update()
     {
-        if (GameManager.Instance.IsInputBlocked)
+        if (GameManager.Instance.IsPlayerLocked)
         {
             currentTarget = null;
             return;
