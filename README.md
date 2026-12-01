@@ -39,9 +39,9 @@ Un estudiante foráneo descubre que no ha pagado su colegiatura y que el sistema
 
 ## 🎯 Cómo se juega
 
-1. Completa las misiones de los cuatro edificios.
-2. Recoge botellas, piedras y palos, y véndeselos a Duni.
-3. Evita a los policías o usa un palo para aturdirlos.
+1. Resuelve los retos de los cuatro edificios.
+2. Recoge las botellas, piedras y palos del campus, y véndeselos a Duni.
+3. Evita a los tres policías o usa un palo para aturdirlos.
 4. Reúne 2,000 UTcoins para abrir el portón de Rectoría.
 5. Págale a la Rectora antes de las 6:00 PM.
 
@@ -73,7 +73,17 @@ Las misiones por sí solas no alcanzan: también necesitas recoger y vender obje
 | `E` | Interactuar, recoger objetos, avanzar diálogos y cerrar introducciones |
 | `Espacio` o clic izquierdo | Golpear con el palo hacia donde apunta el mouse |
 | `Enter` o `Espacio` | Avanzar diálogos y cerrar introducciones |
-| `Esc` | Abrir o cerrar la pausa, cerrar la tienda o saltar la cinemática (hasta antes del diálogo final) |
+| `Esc` | Abrir o cerrar la pausa, salir de un reto, cerrar la tienda o saltar la cinemática (hasta antes del diálogo final) |
+
+### Controles de los retos
+
+| Reto | Con el mouse | Con el teclado |
+|---|---|---|
+| **Red** | Clic en un cable para girarlo | Flechas o `W` `A` `S` `D` para elegir; `Espacio` o `E` para girar |
+| **Pulso firme** | Clic para detener la aguja | `Espacio` o `E` |
+| **Estante** | Arrastra cada frasco, o haz clic en él y luego en su lugar. Después, haz clic en **Comprobar** | `Enter` para comprobar el orden |
+| **Documentos** | Arrastra el documento o haz clic en una carpeta | `1` a `3` |
+| **Entrevista** | Clic en una respuesta | `1` a `4` |
 
 En el examen remedial puedes responder con las flechas, `W` `A` `S` `D` o el mouse.
 
@@ -81,14 +91,16 @@ En el examen remedial puedes responder con las flechas, `W` `A` `S` `D` o el mou
 
 ## 🏫 Niveles
 
-| Nivel | Lugar | Misión | Recompensa |
+| Nivel | Lugar | Misión y retos | Recompensa |
 |:---:|---|---|---:|
-| 1 | **TICs** | Reiniciar 3 terminales que perdieron la conexión | 400 |
-| 2 | **Química** | Recoger 3 frascos y acomodarlos en el estante | 400 |
-| 3 | **Contabilidad** | Archivar documentos en 3 archiveros | 400 |
-| 4 | **Desarrollo de Negocios** | Entregar cuestionarios en 3 puestos | 450 |
+| 1 | **TICs** | Reparar 3 terminales: en cada una, gira los cables para conectar el servidor con la computadora. Los giros son limitados | 400 |
+| 2 | **Química** | Recoger 3 frascos: detén la aguja 3 veces en la zona verde para no derramarlos. Después, acomódalos en el estante siguiendo las pistas | 400 |
+| 3 | **Contabilidad** | Recoger los papeles del suelo y clasificarlos en **Ingresos**, **Gastos** o **Inventario**, en 3 archiveros | 400 |
+| 4 | **Desarrollo de Negocios** | Atender a 3 personas: elige el cuestionario que necesita cada una y responde 2 preguntas sobre su área | 450 |
 | Especial | **Aula del remedial** | Aprobar el examen para recuperar la salud | — |
 | Final | **Rectoría** | Pagar 2,000 UTcoins | 🎓 |
+
+Las redes, las pistas, los documentos y las preguntas cambian en cada intento. Presionar `E` solo abre el reto: **hay que resolverlo para avanzar**. Puedes salir de un reto y volver a intentarlo, pero si sales del edificio antes de terminar la misión, esta vuelve a empezar.
 
 Los cuatro niveles tienen una pantalla de introducción. Al completar uno, su entrada se cierra y se marca con una palomita. Todas las entradas se vuelven a abrir en una partida nueva.
 
@@ -98,11 +110,19 @@ Los cuatro niveles tienen una pantalla de introducción. Al completar uno, su en
 
 ### ⏱️ Tiempo
 
-El reloj va de **2:00 a 6:00 PM** y dura 12 minutos reales. Se pausa en los diálogos, la tienda, las introducciones, el menú de pausa, la cinemática y el examen. Hay avisos a las 5:00 y a las 5:30 PM; desde las 5:30, la hora se muestra en rojo.
+El reloj va de **2:00 a 6:00 PM** y dura 12 minutos reales. **Sigue avanzando durante los retos y los ataques de los policías**, y cada error en un reto lo adelanta **2 minutos del juego**. Durante los retos, la hora aparece en la parte superior derecha de la ventana.
+
+Se pausa en los diálogos con Duni y la Rectora, la tienda, las introducciones, el menú de pausa, la cinemática y el examen. Hay avisos a las 5:00 y a las 5:30 PM; desde las 5:30, la hora se muestra en rojo.
 
 ### 👮 Policías
 
-Dos policías patrullan el campus. Los edificios y las paredes les tapan la vista, pero pueden rodear obstáculos para perseguirte. **Solo uno puede perseguirte a la vez.** Si te alcanza, te regaña, te golpea con su macana, te quita medio termo de salud y te empuja.
+Tres policías patrullan el campus, separados entre sí. El más cercano a ti a veces patrulla por tu zona. Los edificios y las paredes les tapan la vista, pero pueden rodear obstáculos para perseguirte. Son un poco más lentos que tú y **solo uno puede perseguirte a la vez**.
+
+Si te alcanza uno:
+
+1. Te regaña mientras te ataca. El mensaje se cierra solo.
+2. Te da **dos golpes** con la macana, y cada uno te quita **medio termo**. El segundo es más fuerte y te empuja.
+3. Durante 3 segundos, ningún policía puede detectarte, para que tengas tiempo de escapar.
 
 ### 🪵 Palo
 
@@ -131,10 +151,18 @@ Repruebas si acumulas **3 faltas** o se acaba el tiempo. El reloj del examen se 
 | ![Terminales con alertas en TICs](docs/capturas/nivel1-tics.png) | ![Frasco sobre una mesa y estante vacío en Química](docs/capturas/nivel2-quimica.png) |
 | **Nivel 3: Contabilidad** | **Nivel 4: Desarrollo de Negocios** |
 | ![Archiveros desordenados y papeles en el suelo](docs/capturas/nivel3-contabilidad.png) | ![Personal esperando sus cuestionarios](docs/capturas/nivel4-negocios.png) |
-| **Policía con macana y Duni** | **Rectoría** |
-| ![Golpe de un policía en el campus, cerca de Duni](docs/capturas/policia.png) | ![Rectora en su escritorio](docs/capturas/rectoria.png) |
+| **Policía con macana** | **Rectoría** |
+| ![Policía que regaña y golpea al jugador con su macana](docs/capturas/policia.png) | ![Rectora en su escritorio](docs/capturas/rectoria.png) |
 
-![Pantalla de victoria](docs/capturas/victoria.png)
+### Retos
+
+| Red (TICs) | Pulso firme (Química) |
+|:---:|:---:|
+| ![Reto de girar cables para conectar el servidor con la computadora](docs/capturas/reto-red.png) | ![Reto de detener la aguja en la zona verde](docs/capturas/reto-pulso.png) |
+| **Estante (Química)** | **Documentos (Contabilidad)** |
+| ![Reto de ordenar los frascos con pistas](docs/capturas/reto-estante.png) | ![Reto de clasificar documentos en carpetas](docs/capturas/reto-documentos.png) |
+| **Entrevista (Negocios)** | **Victoria** |
+| ![Reto de elegir el cuestionario que necesita una persona](docs/capturas/reto-entrevista.png) | ![Pantalla de victoria](docs/capturas/victoria.png) |
 
 <a id="instalacion"></a>
 
@@ -184,7 +212,8 @@ Para compartir el juego, incluye **todos los archivos generados**, excepto las c
 El_foraneo_tula/
 ├── Assets/
 │   ├── Palettes/               Paleta para dibujar los mapas
-│   ├── Resources/              Jugador y sprites que se cargan por código
+│   ├── Prefabs/                Ventanas de los retos y de las introducciones
+│   ├── Resources/              Jugador, sprites y ventanas que se cargan por código
 │   ├── Scenes/                 Escenas del juego
 │   ├── Scripts/                Scripts de C#
 │   ├── Settings/               Configuración de URP
@@ -221,7 +250,9 @@ flowchart LR
     Interfaz --> Duni[DuniMerchant]
     Interfaz --> Misiones[MissionObjective]
     Interfaz --> Rectora[RectoraNPC]
-    Misiones --> Encargado[BuildingMissionManager]
+    Misiones -->|abre| Retos[MissionActivity]
+    Retos -->|al resolverlo| Encargado[BuildingMissionManager]
+    Retos -->|cada error| Reloj
     Objetos --> GM[(GameManager)]
     Duni --> Tienda[DuniShopUI] --> GM
     Encargado --> GM
@@ -239,18 +270,31 @@ flowchart LR
 | **Partida** | `GameManager`, `GameClock` |
 | **Jugador y cámara** | `PlayerMovement`, `PlayerInteractor`, `PlayerStickAttack`, `PlayerWalkAnimator`, `CameraFollow` |
 | **Interacción y tienda** | `IInteractable`, `CollectibleItem`, `DuniMerchant`, `DuniShopUI` |
-| **Misiones** | `BuildingMissionManager`, `MissionObjective`, `MissionObjectiveVisual`, `LevelIntroUI` |
+| **Misiones** | `BuildingMissionManager`, `MissionObjective`, `MissionObjectiveVisual`, `LevelIntroUI`, `LevelIntroWindow` |
+| **Retos** | `MissionActivity`, `NetworkActivity`, `NetworkCable`, `SteadyHandActivity`, `ShelfActivity`, `DocumentsActivity`, `InterviewActivity`, `MissionPickup`, `DragItem` |
 | **Policías** | `PoliceAI`, `PoliceBaton` |
 | **Recorridos** | `CampusNavigator`, `CampusRoamer` |
 | **Accesos** | `ScenePortal`, `SpawnPoint`, `CoinGate` |
 | **Remedial y final** | `RemedialMinigame`, `RectoraNPC`, `PaymentCutscene` |
-| **Interfaz** | `GameHUD`, `DialogueSystem`, `GameMenusUI`, `SceneMenuController`, `UIHelper`, `PixelText`, `PixelFont` |
+| **Interfaz** | `GameHUD`, `DialogueSystem`, `GameMenusUI`, `SceneMenuController`, `UIHelper`, `PixelText`, `PixelFont`, `PixelColors` |
 | **Animaciones y letreros** | `NPCSpriteAnimator`, `BobbingMarker`, `WorldSign` |
 
 ### Detalles técnicos
 
 - **Búsqueda de caminos:** `CampusNavigator` crea una cuadrícula a partir de las colisiones de la escena y usa el algoritmo **A\***. Las rutas se adaptan al mapa.
 - **Comportamiento de los policías:** `PoliceAI` usa una máquina de estados: `Patrol`, `Noticing`, `Chase` y `Confused`.
+- **Retos:** todos heredan de la clase abstracta `MissionActivity`, que controla la ventana, el reloj, las penalizaciones y el resultado. Cada reto solo programa sus propias reglas.
+- **Redes con solución:** `NetworkActivity` crea primero una ruta entre el servidor y la computadora, y después gira los cables. Para saber cuáles tienen conexión, usa una **búsqueda en anchura (BFS)**.
+- **Pistas con una sola respuesta:** `ShelfActivity` agrega pistas hasta que solo un orden de los frascos las cumpla todas.
+- **Ventanas editables:** las ventanas son prefabs o forman parte de una escena, así que se puede cambiar su diseño en el editor de Unity. La mayoría de sus botones usa **On Click** en el Inspector.
+
+| Ventanas | Ubicación |
+|---|---|
+| Retos | `Assets/Prefabs/Retos` |
+| Introducciones de los edificios | `Assets/Prefabs/Ventanas` |
+| HUD, diálogos, menú de pausa y tienda | `Assets/Resources/UI` |
+| Examen y cinemática | Escenas `AulaRemedial` y `EdificioRectoria` |
+
 - **Textos en pixel art:** `PixelText` y `PixelFont` usan una fuente propia de 5×7, con acentos y signos en español.
 - **Mapas:** los Tilemaps separan el piso, las paredes o los edificios, y los adornos.
 
@@ -271,7 +315,10 @@ flowchart LR
 
 | Elemento | Dónde se cambia |
 |---|---|
-| **Velocidad, visión, reacción y persecución** | Componente `Police AI` de `Policia_1` y `Policia_2`, en `MundoExterior` |
+| **Velocidad, visión, persecución y golpes** | Componente `Police AI` de `Policia_1`, `Policia_2` y `Policia_3`, en `MundoExterior` |
+| **Separación entre policías y patrullaje cerca del jugador** | Componente `Campus Roamer` de los policías: `Keep Apart Distance` y `Patrol Near Player Chance` |
+| **Dificultad de cada reto** | `Challenge Level` (de 1 a 3) en el componente `Mission Objective` de cada objetivo. En Negocios, este valor elige a la persona |
+| **Minutos que cuesta cada error** | `PenaltyMinutes`, en [`MissionActivity.cs`](Assets/Scripts/MissionActivity.cs) |
 | **Duración de la partida** | `RealSecondsPerHour`, en [`GameClock.cs`](Assets/Scripts/GameClock.cs): `180f` equivale a 12 minutos |
 | **Tiempo, faltas y fases del examen** | Componente `Remedial Minigame`, en `AulaRemedial` |
 | **Recompensa de cada nivel** | `MissionManager`, en la escena de cada edificio |
